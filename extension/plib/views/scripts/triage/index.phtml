@@ -1,0 +1,39 @@
+<?php $counts=is_array($this->counts)?$this->counts:[]; ?>
+<?php
+$this->chromeTitle = 'Smart triage';
+$this->chromeTagline = 'Prioritized queue — critical first';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div>
+  <?php else: ?>
+    <div class="ai-health">
+      <?php foreach (['critical','likely_fp','noise'] as $k): ?>
+        <span class="ai-dot on"><?php echo htmlspecialchars($k); ?>: <?php echo (int)($counts[$k] ?? 0); ?></span>
+      <?php endforeach; ?>
+    </div>
+    <div class="ai-table-wrap">
+      <table class="ai-table">
+        <thead><tr><th>Level</th><th>Time</th><th>Source</th><th>IP</th><th>Why</th><th></th></tr></thead>
+        <tbody>
+        <?php if (empty($this->events)): ?>
+          <tr class="ai-empty"><td colspan="6">No events to triage.</td></tr>
+        <?php else: foreach ($this->events as $e):
+          $t = is_array($e['triage'] ?? null) ? $e['triage'] : [];
+          $ip = (string)($e['ip'] ?? '');
+        ?>
+          <tr>
+            <td><span class="ai-triage ai-triage--<?php echo htmlspecialchars((string)($t['level']??'info')); ?>"><?php echo htmlspecialchars((string)($t['label']??$t['level']??'')); ?></span></td>
+            <td class="ai-time"><?php echo htmlspecialchars((string)($e['ts']??'')); ?></td>
+            <td><span class="ai-badge ai-badge--<?php echo htmlspecialchars(strtolower((string)($e['source']??''))); ?>"><?php echo htmlspecialchars((string)($e['source']??'')); ?></span></td>
+            <td><code class="ai-ip"><?php echo htmlspecialchars($ip); ?></code></td>
+            <td><?php echo htmlspecialchars((string)($t['why']??$e['reason']??'')); ?></td>
+            <td class="ai-acts"><?php if ($ip!==''): ?><a class="ai-link" href="<?php echo htmlspecialchars(pm_Context::getActionUrl('investigate','index')); ?>?ip=<?php echo urlencode($ip); ?>">Investigate</a><?php endif; ?></td>
+          </tr>
+        <?php endforeach; endif; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
+</div>

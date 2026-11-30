@@ -1,0 +1,224 @@
+<?php
+$d = is_array($this->data) ? $this->data : null;
+$ex = is_array($this->explain) ? $this->explain : null;
+$pr = is_array($this->preview) ? $this->preview : null;
+$fo = is_array($this->forensic) ? $this->forensic : null;
+$sl = is_array($this->storyline) ? $this->storyline : null;
+$ab = is_array($this->abuse) ? $this->abuse : null;
+$ip = (string)$this->ip;
+$this->chromeTitle = 'Investigate';
+$this->chromeTagline = $ip !== '' ? $ip : 'Case view';
+echo $this->render('partials/chrome.phtml');
+?>
+
+  <?php if (!empty($this->error)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->error); ?></div>
+  <?php endif; ?>
+
+  <?php if ($d): ?>
+    <?php $v = is_array($d['verify'] ?? null) ? $d['verify'] : []; ?>
+    <div class="ai-banner <?php echo !empty($v['clear']) ? 'ai-banner--ok' : 'ai-banner--warn'; ?>">
+      Engine status:
+      Fail2ban <?php echo !empty($v['fail2ban_banned']) ? 'BANNED ('.htmlspecialchars(implode(', ', (array)($v['fail2ban_jails'] ?? []))).')' : 'clear'; ?>
+      · CrowdSec <?php echo !empty($v['crowdsec_banned']) ? 'BANNED' : 'clear'; ?>
+    </div>
+  <?php endif; ?>
+
+  <div class="ai-case">
+    <div class="ai-case__evidence">
+      <?php if ($ex): ?>
+        <div class="ai-panel">
+          <div class="ai-panel__head"><h2>Why banned</h2></div>
+          <p class="ai-pad"><?php echo htmlspecialchars((string)($ex['plain'] ?? $ex['summary'] ?? '')); ?></p>
+          <?php if (!empty($ex['triage']) && is_array($ex['triage'])): $t=$ex['triage']; ?>
+            <p class="ai-pad"><span class="ai-triage ai-triage--<?php echo htmlspecialchars((string)($t['level'] ?? 'info')); ?>"><?php echo htmlspecialchars((string)($t['label'] ?? $t['level'] ?? '')); ?></span>
+            <?php echo htmlspecialchars((string)($t['why'] ?? '')); ?></p>
+          <?php endif; ?>
+          <?php if (!empty($ex['sources']) && is_array($ex['sources'])): ?>
+            <ul class="ai-kv ai-pad">
+              <?php foreach ($ex['sources'] as $sk => $sv): ?>
+                <li><span><?php echo htmlspecialchars((string)$sk); ?></span><strong><?php echo htmlspecialchars(is_scalar($sv)?(string)$sv:json_encode($sv)); ?></strong></li>
+              <?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
+
+      <?php if ($d && !empty($d['geo']) && is_array($d['geo'])): $g=$d['geo']; ?>
+        <div class="ai-panel">
+          <div class="ai-panel__head"><h2>Geo / ASN</h2><span class="ai-pro-pill">Pro</span></div>
+          <ul class="ai-kv">
+            <li><span>Country</span><strong><?php echo htmlspecialchars(($g['country'] ?? '—').' '.($g['countryCode'] ?? '')); ?></strong></li>
+            <li><span>City</span><strong><?php echo htmlspecialchars((string)($g['city'] ?? '—')); ?></strong></li>
+            <li><span>ASN / Org</span><strong><?php echo htmlspecialchars((string)(($g['as'] ?? '').' '.($g['org'] ?? ''))); ?></strong></li>
+          </ul>
+        </div>
+      <?php elseif ($d && empty($this->isPro)): ?>
+        <div class="ai-panel ai-locked">
+          <div class="ai-panel__head"><h2>Geo / ASN</h2><span class="ai-pro-pill">Pro</span></div>
+          <p class="ai-pad">Country and ASN unlock with Pro.</p>
+        </div>
+      <?php endif; ?>
+
+      <?php if ($sl && !empty($this->isPro)): ?>
+        <div class="ai-panel">
+          <div class="ai-panel__head"><h2>Attack storyline</h2><span class="ai-pro-pill">Pro</span></div>
+          <?php if (empty($sl['timeline'])): ?>
+            <p class="ai-muted ai-pad">No timeline points.</p>
+          <?php else: ?>
+            <ol class="ai-timeline">
+              <?php foreach ($sl['timeline'] as $row): ?>
+                <li>
+                  <div class="ai-timeline__ts"><?php echo htmlspecialchars((string)($row['ts'] ?? '')); ?></div>
+                  <div class="ai-timeline__body">
+                    <span class="ai-badge ai-badge--<?php echo htmlspecialchars(strtolower((string)($row['source'] ?? ''))); ?>"><?php echo htmlspecialchars((string)($row['source'] ?? '')); ?></span>
+                    <?php echo htmlspecialchars((string)($row['label'] ?? $row['reason'] ?? '')); ?>
+                  </div>
+                </li>
+              <?php endforeach; ?>
+            </ol>
+          <?php endif; ?>
+        </div>
+      <?php elseif (empty($this->isPro)): ?>
+        <div class="ai-panel ai-locked">
+          <div class="ai-panel__head"><h2>Attack storyline</h2><span class="ai-pro-pill">Pro</span></div>
+          <p class="ai-pad">Timeline across engines unlocks with Pro.</p>
+        </div>
+      <?php endif; ?>
+
+      <?php if ($d): ?>
+        <div class="ai-panel">
+          <div class="ai-panel__head"><h2>Recent events (<?php echo (int)($d['count'] ?? 0); ?>)</h2></div>
+          <?php if (empty($d['events'])): ?>
+            <p class="ai-muted ai-pad">No stored events for this IP in current history window.</p>
+          <?php else: ?>
+            <ul class="ai-ip-list">
+              <?php foreach ($d['events'] as $e): ?>
+                <li>
+                  <span class="ai-badge ai-badge--<?php echo htmlspecialchars((string)($e['source'] ?? '')); ?>"><?php echo htmlspecialchars((string)($e['source'] ?? '')); ?></span>
+                  <?php echo htmlspecialchars((string)($e['ts'] ?? '')); ?>
+                  — <?php echo htmlspecialchars((string)($e['reason'] ?? '')); ?>
+                  <?php if (!empty($e['target'])): ?><div class="ai-reason__target"><?php echo htmlspecialchars((string)$e['target']); ?></div><?php endif; ?>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
+
+      <?php if ($fo && !empty($fo['text'])): ?>
+        <div class="ai-panel">
+          <div class="ai-panel__head"><h2>Forensic pack</h2>
+            <button type="button" class="ai-btn ai-btn--ghost" id="ai-copy-forensic">Copy</button>
+          </div>
+          <pre class="ai-pre" id="ai-forensic-text"><?php echo htmlspecialchars((string)$fo['text']); ?></pre>
+        </div>
+        <script>
+        (function(){
+          var btn=document.getElementById('ai-copy-forensic');
+          var pre=document.getElementById('ai-forensic-text');
+          if(!btn||!pre) return;
+          btn.addEventListener('click', function(){
+            var t=pre.textContent||'';
+            if(navigator.clipboard&&navigator.clipboard.writeText){
+              navigator.clipboard.writeText(t).then(function(){ btn.textContent='Copied'; setTimeout(function(){btn.textContent='Copy';},1500); });
+            }
+          });
+        })();
+        </script>
+      <?php endif; ?>
+
+      <?php if ($ab && !empty($this->isPro)): ?>
+        <?php
+          $mailto = (string)($ab['mailto_hint'] ?? '');
+          $abusePrimary = trim((string)($ab['abuse_primary'] ?? ''));
+          $abuseEmails = is_array($ab['abuse_emails'] ?? null) ? $ab['abuse_emails'] : [];
+          if ($mailto === '' || strncmp($mailto, 'mailto:', 7) !== 0) {
+            $to = $abusePrimary !== '' ? rawurlencode($abusePrimary) : '';
+            $mailto = 'mailto:' . $to . '?subject=' . rawurlencode((string)($ab['subject'] ?? ''))
+              . '&body=' . rawurlencode((string)($ab['body'] ?? ''));
+          }
+        ?>
+        <div class="ai-panel">
+          <div class="ai-panel__head"><h2>Abuse report</h2><span class="ai-pro-pill">Pro</span></div>
+          <?php if ($abusePrimary !== ''): ?>
+            <ul class="ai-kv ai-pad">
+              <li><span>ISP abuse To</span><strong><?php echo htmlspecialchars($abusePrimary); ?></strong></li>
+              <?php if (count($abuseEmails) > 1): ?>
+                <li><span>Also</span><strong><?php echo htmlspecialchars(implode(', ', array_slice($abuseEmails, 1, 3))); ?></strong></li>
+              <?php endif; ?>
+              <li><span>Lookup</span><strong><?php echo htmlspecialchars((string)(($ab['abuse_source'] ?? '').' '.($ab['abuse_rir'] ?? ''))); ?></strong></li>
+            </ul>
+          <?php else: ?>
+            <p class="ai-muted ai-pad">No ISP abuse mailbox auto-detected.</p>
+          <?php endif; ?>
+          <p class="ai-pad"><strong><?php echo htmlspecialchars((string)($ab['subject'] ?? '')); ?></strong></p>
+          <?php if (!empty($ab['evidence']) && is_array($ab['evidence'])): $ev=$ab['evidence']; ?>
+            <ul class="ai-kv ai-pad">
+              <li><span>Events</span><strong><?php echo (int)($ev['event_count'] ?? 0); ?></strong></li>
+              <li><span>Window</span><strong><?php echo htmlspecialchars((string)(($ev['first_ts'] ?? '').' → '.($ev['last_ts'] ?? ''))); ?></strong></li>
+            </ul>
+          <?php endif; ?>
+          <pre class="ai-pre" id="ai-abuse-body"><?php echo htmlspecialchars((string)($ab['body'] ?? '')); ?></pre>
+          <div class="ai-pad ai-acts">
+            <a class="ai-btn" href="<?php echo htmlspecialchars($mailto); ?>">Open mailto<?php echo $abusePrimary !== '' ? ' → ISP' : ''; ?></a>
+            <button type="button" class="ai-btn ai-btn--ghost" id="ai-copy-abuse">Copy evidence</button>
+          </div>
+          <script>
+          (function(){
+            var btn=document.getElementById('ai-copy-abuse');
+            var pre=document.getElementById('ai-abuse-body');
+            if(!btn||!pre) return;
+            btn.addEventListener('click', function(){
+              var text=pre.textContent||'';
+              if(navigator.clipboard&&navigator.clipboard.writeText){
+                navigator.clipboard.writeText(text).then(function(){ btn.textContent='Copied'; setTimeout(function(){btn.textContent='Copy evidence';},1500); });
+              }
+            });
+          })();
+          </script>
+        </div>
+      <?php elseif (empty($this->isPro)): ?>
+        <div class="ai-panel ai-locked">
+          <div class="ai-panel__head"><h2>Abuse report</h2><span class="ai-pro-pill">Pro</span></div>
+          <p class="ai-pad">Draft abuse email unlocks with Pro.</p>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <aside class="ai-case__actions">
+      <div class="ai-panel ai-panel--sticky">
+        <div class="ai-panel__head"><h2>Actions</h2></div>
+        <div class="ai-pad ai-action-stack">
+          <a class="ai-btn" href="<?php echo htmlspecialchars(pm_Context::getActionUrl('index', 'unban')); ?>?ip=<?php echo urlencode($ip); ?>">Unban</a>
+          <a class="ai-btn ai-btn--secondary" href="<?php echo htmlspecialchars(pm_Context::getActionUrl('index', 'whitelist')); ?>?ip=<?php echo urlencode($ip); ?>">Allow</a>
+          <?php if (!empty($this->isPro)): ?>
+            <a class="ai-btn ai-btn--ghost" href="<?php echo htmlspecialchars(pm_Context::getActionUrl('index', 'fp')); ?>?ip=<?php echo urlencode($ip); ?>&note=false+positive">Mark false positive</a>
+            <a class="ai-btn ai-btn--ghost" href="<?php echo htmlspecialchars($this->urlWatch); ?>?ip=<?php echo urlencode($ip); ?>">Watch IP</a>
+            <a class="ai-btn ai-btn--ghost" href="<?php echo htmlspecialchars($this->urlMutes); ?>">Mute…</a>
+          <?php endif; ?>
+          <a class="ai-link" href="<?php echo htmlspecialchars($this->urlInbox); ?>">← Back to inbox</a>
+        </div>
+      </div>
+
+      <?php if ($pr): ?>
+        <div class="ai-panel">
+          <div class="ai-panel__head"><h2>Ban preview</h2></div>
+          <?php $imp = is_array($pr['impact'] ?? null) ? $pr['impact'] : []; ?>
+          <ul class="ai-kv">
+            <li><span>Fail2ban unban</span><strong><?php echo !empty($imp['fail2ban'])?'yes':'no'; ?></strong></li>
+            <li><span>CrowdSec unban</span><strong><?php echo !empty($imp['crowdsec'])?'yes':'no'; ?></strong></li>
+            <li><span>On allowlist</span><strong><?php echo !empty($imp['on_allowlist'])?'yes':'no'; ?></strong></li>
+          </ul>
+          <?php if (!empty($pr['events_sample']) && is_array($pr['events_sample'])): ?>
+            <ul class="ai-ip-list">
+              <?php foreach (array_slice($pr['events_sample'], 0, 5) as $e): ?>
+                <li><?php echo htmlspecialchars((string)($e['ts']??'')); ?> — <?php echo htmlspecialchars((string)($e['reason']??'')); ?></li>
+              <?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
+    </aside>
+  </div>
+</div>

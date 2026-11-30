@@ -1,0 +1,162 @@
+<?php
+$this->chromeTitle = 'Harden';
+$this->chromeTagline = 'Exposure · SSL · PHP · FIM · persistence · reports';
+echo $this->render('partials/chrome.phtml');
+$isPro = !empty($this->isPro);
+$tab = (string)($this->tab ?? 'overview');
+$url = pm_Context::getActionUrl('harden', 'index');
+$tabs = [
+  'overview' => 'Overview',
+  'persist' => 'Persistence',
+  'fim' => 'FIM',
+  'wp' => 'WordPress',
+  'perms' => 'Permissions',
+  'login' => 'Login audit',
+  'ports' => 'Port baseline',
+  'report' => 'Monthly report',
+];
+?>
+  <?php if (!empty($this->flash)): ?>
+    <div class="ai-alert"><?php echo htmlspecialchars((string)$this->flash); ?></div>
+  <?php endif; ?>
+
+  <div class="ai-tabs">
+    <?php foreach ($tabs as $k => $label): ?>
+      <a class="<?php echo $tab === $k ? 'is-active' : ''; ?>" href="<?php echo htmlspecialchars($url . '?tab=' . urlencode($k)); ?>"><?php echo htmlspecialchars($label); ?><?php if (in_array($k, ['fim','wp','perms','login','ports','report'], true) && !$isPro): ?> <span class="ai-pro-pill">Pro</span><?php endif; ?></a>
+    <?php endforeach; ?>
+  </div>
+
+  <?php if ($tab === 'overview'): $h = is_array($this->harden) ? $this->harden : []; ?>
+    <section class="ai-panel">
+      <div class="ai-panel__head">
+        <h2>Host & site harden scan</h2>
+        <form method="post" action="<?php echo htmlspecialchars($url); ?>">
+          <input type="hidden" name="act" value="harden-scan">
+          <button class="ai-btn" type="submit">Re-scan</button>
+        </form>
+      </div>
+      <p class="ai-muted">Distro: <?php echo htmlspecialchars((string)(($h['distro']['name'] ?? 'n/a'))); ?> · Exposure hits: <?php echo (int)count($h['exposure'] ?? []); ?></p>
+      <h3>Exposure</h3>
+      <?php if (empty($h['exposure'])): ?><p>No web-exposed sensitive paths detected in sample.</p>
+      <?php else: ?>
+        <ul><?php foreach (array_slice($h['exposure'], 0, 40) as $e): ?>
+          <li><strong><?php echo htmlspecialchars((string)($e['domain'] ?? '')); ?></strong> — <?php echo htmlspecialchars((string)($e['title'] ?? '')); ?></li>
+        <?php endforeach; ?></ul>
+      <?php endif; ?>
+      <h3>PHP</h3>
+      <ul>
+        <?php foreach (($h['php']['findings'] ?? []) as $f): if (!is_array($f)) continue; ?>
+          <li><?php echo htmlspecialchars((string)($f['title'] ?? '')); ?></li>
+        <?php endforeach; ?>
+        <?php if (empty($h['php']['findings'])): ?><li>No PHP CLI hardening issues flagged.</li><?php endif; ?>
+      </ul>
+      <h3>SSL / headers (sample)</h3>
+      <ul>
+        <?php foreach (array_slice($h['ssl'] ?? [], 0, 8) as $s): if (!is_array($s)) continue; ?>
+          <li>
+            <?php echo htmlspecialchars((string)($s['domain'] ?? '')); ?>
+            — HTTPS <?php echo !empty($s['https']) ? 'yes' : 'no'; ?>
+            <?php if (isset($s['cert_days_left'])): ?> · cert <?php echo (int)$s['cert_days_left']; ?>d<?php endif; ?>
+            · findings <?php echo (int)count($s['findings'] ?? []); ?>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+      <h3>Host</h3>
+      <ul>
+        <?php foreach (($h['host'] ?? []) as $x): if (!is_array($x)) continue; ?>
+          <li><?php echo htmlspecialchars((string)($x['id'] ?? '')); ?>: <?php echo htmlspecialchars((string)($x['detail'] ?? '')); ?></li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
+
+  <?php elseif ($tab === 'persist'): $p = is_array($this->persist) ? $this->persist : []; ?>
+    <section class="ai-panel">
+      <div class="ai-panel__head">
+        <h2>Persistence signals</h2>
+        <form method="post"><input type="hidden" name="act" value="persist-scan"><button class="ai-btn" type="submit">Scan</button></form>
+      </div>
+      <p><?php echo (int)($p['count'] ?? 0); ?> finding(s)</p>
+      <ul>
+        <?php foreach (($p['findings'] ?? []) as $f): if (!is_array($f)) continue; ?>
+          <li>[<?php echo htmlspecialchars((string)($f['severity'] ?? '')); ?>] <?php echo htmlspecialchars((string)($f['type'] ?? '')); ?> — <?php echo htmlspecialchars((string)($f['path'] ?? $f['domain'] ?? '')); ?></li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
+
+  <?php elseif (!$isPro): ?>
+    <section class="ai-panel"><p><?php echo htmlspecialchars((string)$this->proMessage); ?></p></section>
+
+  <?php elseif ($tab === 'fim'): $f = is_array($this->fim) ? $this->fim : []; ?>
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2>File integrity</h2></div>
+      <form method="post" style="display:inline"><input type="hidden" name="act" value="fim-baseline"><button class="ai-btn" type="submit">Save baseline</button></form>
+      <form method="post" style="display:inline"><input type="hidden" name="act" value="fim-scan"><button class="ai-btn" type="submit">Scan changes</button></form>
+      <p><?php echo (int)($f['count'] ?? 0); ?> change(s)</p>
+      <ul><?php foreach (($f['changes'] ?? []) as $c): if (!is_array($c)) continue; ?>
+        <li><?php echo htmlspecialchars(($c['domain'] ?? '') . ' ' . ($c['path'] ?? '') . ' (' . ($c['change'] ?? '') . ')'); ?></li>
+      <?php endforeach; ?></ul>
+    </section>
+
+  <?php elseif ($tab === 'wp'): $w = is_array($this->wp) ? $this->wp : []; ?>
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2>WordPress deep audit</h2>
+        <form method="post"><input type="hidden" name="act" value="wp-deep"><button class="ai-btn" type="submit">Audit</button></form>
+      </div>
+      <?php foreach (($w['sites'] ?? []) as $s): if (!is_array($s)) continue; ?>
+        <div class="ai-card-lite">
+          <strong><?php echo htmlspecialchars((string)($s['domain'] ?? '')); ?></strong>
+          WP <?php echo htmlspecialchars((string)($s['wp_version'] ?? '?')); ?>
+          · plugins <?php echo (int)($s['plugin_count'] ?? 0); ?>
+          · themes <?php echo (int)($s['theme_count'] ?? 0); ?>
+          <ul><?php foreach (($s['findings'] ?? []) as $f): ?>
+            <li><?php echo htmlspecialchars((string)($f['title'] ?? '')); ?></li>
+          <?php endforeach; ?></ul>
+        </div>
+      <?php endforeach; ?>
+    </section>
+
+  <?php elseif ($tab === 'perms'): $p = is_array($this->perms) ? $this->perms : []; ?>
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2>Permissions audit</h2></div>
+      <form method="post" style="display:inline"><input type="hidden" name="act" value="perms-audit"><button class="ai-btn" type="submit">Dry audit</button></form>
+      <form method="post" style="display:inline"><input type="hidden" name="act" value="perms-audit"><input type="hidden" name="fix" value="1"><button class="ai-btn ai-btn--danger" type="submit">Audit + fix</button></form>
+      <p><?php echo (int)($p['count'] ?? 0); ?> risky path(s)</p>
+      <ul><?php foreach (array_slice($p['items'] ?? [], 0, 50) as $it): if (!is_array($it)) continue; ?>
+        <li><code><?php echo htmlspecialchars((string)($it['mode'] ?? '')); ?></code> <?php echo htmlspecialchars((string)($it['path'] ?? '')); ?></li>
+      <?php endforeach; ?></ul>
+    </section>
+
+  <?php elseif ($tab === 'login'): $l = is_array($this->login) ? $this->login : []; ?>
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2>Login audit</h2>
+        <form method="post"><input type="hidden" name="act" value="login-audit"><button class="ai-btn" type="submit">Scan logs</button></form>
+      </div>
+      <ul><?php foreach (array_slice($l['events'] ?? [], 0, 40) as $e): if (!is_array($e)) continue; ?>
+        <li><?php echo htmlspecialchars((string)($e['ip'] ?? '')); ?>
+          <?php if (!empty($e['geo']['country'])): ?> (<?php echo htmlspecialchars((string)$e['geo']['country']); ?>)<?php endif; ?>
+          — <?php echo htmlspecialchars((string)($e['line'] ?? '')); ?></li>
+      <?php endforeach; ?></ul>
+    </section>
+
+  <?php elseif ($tab === 'ports'): $p = is_array($this->ports) ? $this->ports : []; ?>
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2>Listening ports baseline</h2></div>
+      <form method="post" style="display:inline"><input type="hidden" name="act" value="ports-save"><button class="ai-btn" type="submit">Save baseline</button></form>
+      <form method="post" style="display:inline"><input type="hidden" name="act" value="ports-diff"><button class="ai-btn" type="submit">Diff now</button></form>
+      <p>Added: <?php echo (int)($p['added_count'] ?? count($p['added'] ?? [])); ?></p>
+      <ul><?php foreach (($p['added'] ?? []) as $a): ?><li><?php echo htmlspecialchars((string)$a); ?></li><?php endforeach; ?></ul>
+    </section>
+
+  <?php elseif ($tab === 'report'): $r = is_array($this->report) ? $this->report : []; ?>
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2>Monthly report</h2></div>
+      <form method="post">
+        <input type="hidden" name="act" value="report">
+        <label>Domain filter (optional) <input name="domain" value=""></label>
+        <button class="ai-btn" type="submit">Generate</button>
+      </form>
+      <?php if (!empty($r['path'])): ?><p>Saved: <code><?php echo htmlspecialchars((string)$r['path']); ?></code></p><?php endif; ?>
+      <pre class="ai-pre"><?php echo htmlspecialchars((string)($r['markdown'] ?? '')); ?></pre>
+    </section>
+  <?php endif; ?>
+</div>

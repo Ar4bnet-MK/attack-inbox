@@ -1,0 +1,172 @@
+<?php
+$s = is_array($this->scan) ? $this->scan : null;
+$score = $s ? (int)($s['score'] ?? 0) : 0;
+$grade = $s ? (string)($s['grade'] ?? '?') : '?';
+$tone = $score >= 75 ? 'ok' : ($score >= 50 ? 'warn' : 'bad');
+$circ = max(0, min(100, $score));
+$r = 54;
+$cLen = 2 * M_PI * $r;
+$dash = round($cLen * $circ / 100, 2);
+$gap = round($cLen - $dash, 2);
+
+$fixUrl = function ($id) {
+    $map = [
+        'ai_allowlist' => pm_Context::getActionUrl('allowlist', 'index'),
+        'modsec_allowlist_sync' => pm_Context::getActionUrl('allowlist', 'index'),
+        'lockout' => pm_Context::getActionUrl('index', 'index'),
+        'lockout_clean' => pm_Context::getActionUrl('index', 'index'),
+        'ai_notify' => pm_Context::getActionUrl('digests', 'index'),
+        'ai_collect' => pm_Context::getActionUrl('index', 'index') . '?collect=1',
+        'ai_cron' => pm_Context::getActionUrl('settings', 'index'),
+        'fail2ban_running' => pm_Context::getActionUrl('settings', 'index'),
+        'fail2ban_ssh' => pm_Context::getActionUrl('settings', 'index'),
+        'fail2ban_recidive' => pm_Context::getActionUrl('settings', 'index'),
+        'crowdsec_running' => pm_Context::getActionUrl('settings', 'index'),
+        'crowdsec_bouncer' => pm_Context::getActionUrl('settings', 'index'),
+        'modsec_audit' => pm_Context::getActionUrl('domains', 'index'),
+        'firewall' => pm_Context::getActionUrl('settings', 'index'),
+        'ssh_root' => pm_Context::getActionUrl('settings', 'index'),
+        'ssh_password' => pm_Context::getActionUrl('settings', 'index'),
+        'pkg_cves' => pm_Context::getActionUrl('posture', 'index') . '#ai-cves',
+        'pkg_cves_soft' => pm_Context::getActionUrl('posture', 'index') . '#ai-cves',
+    ];
+    return $map[$id] ?? pm_Context::getActionUrl('tools', 'index');
+};
+
+$cve = (is_array($s) && is_array($s['cves'] ?? null)) ? $s['cves'] : null;
+
+$this->chromeTitle = 'Security score';
+$this->chromeTagline = 'Host posture + OS package CVE errata';
+echo $this->render('partials/chrome.phtml');
+?>
+
+  <?php if (!empty($this->error)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->error); ?></div>
+  <?php endif; ?>
+
+  <?php if (!$s): ?>
+    <div class="ai-panel">
+      <p class="ai-pad">No score data yet. Open <a class="ai-link" href="<?php echo htmlspecialchars($this->urlHealth ?? pm_Context::getActionUrl('health','index')); ?>">Health</a> to verify the helper, then click Rescan.</p>
+    </div>
+  <?php endif; ?>
+
+  <?php if ($s): ?>
+    <div class="ai-score ai-score--<?php echo htmlspecialchars($tone); ?>">
+      <div class="ai-gauge" aria-label="Score <?php echo $score; ?>">
+        <svg viewBox="0 0 128 128" width="120" height="120">
+          <circle class="ai-gauge__track" cx="64" cy="64" r="<?php echo $r; ?>" fill="none" stroke-width="10"/>
+          <circle class="ai-gauge__arc ai-gauge__arc--<?php echo htmlspecialchars($tone); ?>"
+            cx="64" cy="64" r="<?php echo $r; ?>" fill="none" stroke-width="10"
+            stroke-linecap="round"
+            stroke-dasharray="<?php echo $dash; ?> <?php echo $gap; ?>"
+            transform="rotate(-90 64 64)"/>
+        </svg>
+        <div class="ai-gauge__center">
+          <div class="ai-score__num"><?php echo $score; ?></div>
+          <div class="ai-score__grade">Grade <?php echo htmlspecialchars($grade); ?></div>
+        </div>
+      </div>
+      <div class="ai-score__meta">
+        <div class="ai-muted"><?php echo (int)($s['earned'] ?? 0); ?> / <?php echo (int)($s['possible'] ?? 0); ?> points</div>
+        <div class="ai-muted">Last scan · <?php echo htmlspecialchars((string)($s['ts'] ?? '')); ?></div>
+        <p class="ai-muted"><?php echo htmlspecialchars((string)($s['note'] ?? '')); ?></p>
+      </div>
+      <a class="ai-btn" href="<?php echo htmlspecialchars($this->urlPosture); ?>">Rescan</a>
+    </div>
+
+    <?php $recs = is_array($s['recommendations'] ?? null) ? $s['recommendations'] : []; ?>
+    <?php if ($recs): ?>
+      <div class="ai-panel">
+        <div class="ai-panel__head"><h2>Top recommendations</h2></div>
+        <ul class="ai-rec-list">
+          <?php foreach (array_slice($recs, 0, 8) as $r): ?>
+            <?php
+              $rid = (string)($r['id'] ?? '');
+              $href = $fixUrl($rid);
+            ?>
+            <li class="ai-rec">
+              <div class="ai-rec__body">
+                <strong><?php echo htmlspecialchars((string)($r['title'] ?? '')); ?></strong>
+                <span class="ai-muted"><?php echo htmlspecialchars((string)($r['fix'] ?? '')); ?></span>
+              </div>
+              <a class="ai-btn ai-btn--ghost" href="<?php echo htmlspecialchars($href); ?>">Open fix</a>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+    <?php endif; ?>
+
+    <?php if ($cve): ?>
+      <div class="ai-panel" id="ai-cves">
+        <div class="ai-panel__head">
+          <h2>Package CVE scanner</h2>
+          <span class="ai-muted"><?php echo htmlspecialchars((string)($cve['engine'] ?? 'dnf')); ?> updateinfo</span>
+        </div>
+        <div class="ai-pad">
+          <div class="ai-health" style="justify-content:flex-start;margin-bottom:10px">
+            <span class="ai-dot <?php echo (int)($cve['critical'] ?? 0) || (int)($cve['important'] ?? 0) ? 'off' : 'on'; ?>">
+              <?php echo (int)($cve['cve_count'] ?? 0); ?> CVE(s)
+            </span>
+            <span class="ai-dot off">Critical <?php echo (int)($cve['critical'] ?? 0); ?></span>
+            <span class="ai-dot off">Important <?php echo (int)($cve['important'] ?? 0); ?></span>
+            <span class="ai-dot">Moderate <?php echo (int)($cve['moderate'] ?? 0); ?></span>
+            <span class="ai-dot">Advisories <?php echo (int)($cve['advisory_count'] ?? 0); ?></span>
+          </div>
+          <p class="ai-muted" style="margin:0 0 10px"><?php echo htmlspecialchars((string)($cve['detail'] ?? '')); ?></p>
+          <p class="ai-muted" style="margin:0 0 10px">Fix: <code>dnf update --security</code> — vendor errata only; not a web/app penetration test.</p>
+        </div>
+        <?php $items = is_array($cve['items'] ?? null) ? $cve['items'] : []; ?>
+        <?php if ($items): ?>
+          <div class="ai-table-wrap">
+            <table class="ai-table">
+              <thead><tr><th>CVE</th><th>Severity</th><th>Package</th><th></th></tr></thead>
+              <tbody>
+              <?php foreach (array_slice($items, 0, 25) as $it): ?>
+                <tr>
+                  <td><code class="ai-ip"><?php echo htmlspecialchars((string)($it['id'] ?? '')); ?></code></td>
+                  <td><?php echo htmlspecialchars((string)($it['severity'] ?? '')); ?></td>
+                  <td class="ai-muted"><?php echo htmlspecialchars((string)($it['package'] ?? '')); ?></td>
+                  <td>
+                    <?php if (!empty($it['nvd'])): ?>
+                      <a class="ai-link" href="<?php echo htmlspecialchars((string)$it['nvd']); ?>" target="_blank" rel="noopener">NVD</a>
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
+
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Checks</h2></div>
+      <div class="ai-table-wrap">
+        <table class="ai-table">
+          <thead><tr><th>Check</th><th>Result</th><th>Pts</th><th>Detail</th><th></th></tr></thead>
+          <tbody>
+          <?php foreach ((array)($s['checks'] ?? []) as $c): ?>
+            <?php
+              $ok = !empty($c['ok']);
+              $partial = !empty($c['partial']);
+              $cid = (string)($c['id'] ?? '');
+            ?>
+            <tr>
+              <td><?php echo htmlspecialchars((string)($c['title'] ?? '')); ?></td>
+              <td><span class="ai-dot <?php echo $ok ? 'on' : 'off'; ?>"><?php echo $ok ? 'Pass' : ($partial ? 'Partial' : 'Fail'); ?></span></td>
+              <td><?php echo (int)($c['score'] ?? 0); ?>/<?php echo (int)($c['weight'] ?? 0); ?></td>
+              <td class="ai-muted"><?php echo htmlspecialchars((string)($c['detail'] ?? '')); ?></td>
+              <td>
+                <?php if (!$ok && !empty($c['fix'])): ?>
+                  <a class="ai-link" href="<?php echo htmlspecialchars($fixUrl($cid)); ?>">Fix</a>
+                <?php endif; ?>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <?php endif; ?>
+</div>

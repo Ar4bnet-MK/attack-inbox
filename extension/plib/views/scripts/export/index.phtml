@@ -1,0 +1,29 @@
+<?php $this->navActive = 'export'; ?>
+<?php
+$this->chromeTitle = 'Export';
+$this->chromeTagline = 'CSV download';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?>
+      <a href="<?php echo htmlspecialchars($this->buyUrl); ?>" target="_blank" rel="noopener">Learn more</a>
+    </div>
+    <div class="ai-panel ai-locked">
+      <div class="ai-panel__head"><h2>CSV export</h2><span class="ai-pro-pill">Pro</span></div>
+      <p class="ai-pad">Download filtered inbox events as CSV. Visible on Free, enabled on Pro.</p>
+      <p class="ai-pad"><button class="ai-btn" disabled>Download CSV</button></p>
+    </div>
+  <?php else: ?>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>CSV export</h2></div>
+      <p class="ai-pad">Export current history window (Pro retention).</p>
+      <p class="ai-pad"><a class="ai-btn" href="<?php echo htmlspecialchars(pm_Context::getActionUrl('export', 'csv')); ?>">Download CSV</a></p>
+    </div>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>REST API</h2></div>
+      <p class="ai-pad">Authenticated admin session or <code>?token=</code> query. Open API endpoint:</p>
+      <p class="ai-pad"><a href="<?php echo htmlspecialchars(pm_Context::getActionUrl('api', 'index')); ?>" target="_blank" rel="noopener"><code><?php echo htmlspecialchars(pm_Context::getActionUrl('api', 'index')); ?></code></a></p>
+    </div>
+  <?php endif; ?>
+</div>

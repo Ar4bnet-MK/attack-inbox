@@ -1,0 +1,45 @@
+# Local data / caches
+data/
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+*.log
+.tmp/
+tmp/
+
+# Secrets & credentials — NEVER commit
+secrets/lab-unlock-private.pem
+secrets/mint-lab-unlock.php
+secrets/github.pat
+secrets/git-askpass.sh
+.addons-db-pass
+.env
+.env.*
+!.env.example
+*.pem
+!extension/plib/resources/lab-unlock-public.pem
+!**/lab-unlock-public.pem
+
+# Lab / review unlock tokens (vendor-only)
+**/pro.unlock
+**/*review-trial*
+**/*-trial-30d*
+
+# Built archives (publish via GitHub Releases if needed)
+*.zip
+packaging/**/*.zip
+packaging/dist/
+packaging/attack-inbox-*.zip
+packaging/marketplace/submission-email/
+packaging/marketplace/attack-inbox-plesk-submission.zip
+packaging/marketplace/*.eml
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+*~

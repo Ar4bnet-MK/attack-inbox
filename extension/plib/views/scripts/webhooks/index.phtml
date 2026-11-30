@@ -1,0 +1,30 @@
+<?php $c=is_array($this->cfg)?$this->cfg:[]; ?>
+<?php
+$this->chromeTitle = 'Webhooks';
+$this->chromeTagline = 'Slack · Discord · Telegram · Teams · PagerDuty';
+echo $this->render('partials/chrome.phtml');
+$ch = (string)($c['channel'] ?? 'generic');
+?>
+
+<?php if (!empty($this->flash)): ?><div class="ai-banner ai-banner--ok"><?php echo htmlspecialchars($this->flash); ?></div><?php endif; ?>
+  <?php if (empty($this->isPro)): ?><div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div><?php endif; ?>
+  <form method="post" class="ai-panel">
+    <div class="ai-panel__head"><h2>Endpoint</h2><?php if (empty($this->isPro)): ?><span class="ai-pro-pill">Pro</span><?php endif; ?></div>
+    <div class="ai-pad ai-form-grid">
+      <label><input type="checkbox" name="enabled" value="1" <?php echo !empty($c['enabled'])?'checked':''; ?> <?php echo empty($this->isPro)?'disabled':''; ?>> Enabled</label>
+      <label>Channel
+        <select name="channel" <?php echo empty($this->isPro)?'disabled':''; ?>>
+          <?php foreach (['generic'=>'Generic JSON','slack'=>'Slack','discord'=>'Discord','telegram'=>'Telegram','teams'=>'Teams','pagerduty'=>'PagerDuty'] as $k=>$lab): ?>
+            <option value="<?php echo htmlspecialchars($k); ?>" <?php echo $ch===$k?'selected':''; ?>><?php echo htmlspecialchars($lab); ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <input type="url" name="url" placeholder="https://hooks.slack.com/... or webhook URL" value="<?php echo htmlspecialchars((string)($c['url']??'')); ?>" <?php echo empty($this->isPro)?'disabled':''; ?>>
+      <input type="text" name="token" placeholder="Bot token / routing key (optional)" value="" <?php echo empty($this->isPro)?'disabled':''; ?>>
+      <input type="text" name="chat_id" placeholder="Telegram chat_id (optional)" value="<?php echo htmlspecialchars((string)($c['chat_id']??'')); ?>" <?php echo empty($this->isPro)?'disabled':''; ?>>
+      <label>Dedupe seconds <input type="number" name="dedupe_seconds" min="60" max="86400" value="<?php echo (int)($c['dedupe_seconds'] ?? 300); ?>" <?php echo empty($this->isPro)?'disabled':''; ?>></label>
+      <button class="ai-btn" name="save" value="1" <?php echo empty($this->isPro)?'disabled':''; ?>>Save</button>
+      <button class="ai-btn" name="test" value="1" <?php echo empty($this->isPro)?'disabled':''; ?>>Send test</button>
+    </div>
+  </form>
+</div>

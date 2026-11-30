@@ -1,0 +1,44 @@
+<?php $poll=is_array($this->poll)?$this->poll:null; ?>
+<?php
+$this->chromeTitle = 'Fleet';
+$this->chromeTagline = 'Multi-server API poll';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (!empty($this->flash)): ?><div class="ai-banner ai-banner--ok"><?php echo htmlspecialchars($this->flash); ?></div><?php endif; ?>
+  <?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div>
+  <?php else: ?>
+    <form method="post" class="ai-card-form">
+      <input type="hidden" name="act" value="add">
+      <div class="ai-field"><label>Name</label><input name="name" required placeholder="nyc-1"></div>
+      <div class="ai-field"><label>API URL</label><input name="url" required placeholder="https://host:8443/.../api" style="min-width:280px"></div>
+      <div class="ai-field"><label>Token</label><input name="token" placeholder="api token"></div>
+      <button class="ai-btn">Add server</button>
+    </form>
+    <form method="post" class="ai-pad"><input type="hidden" name="act" value="poll"><button class="ai-btn">Poll now</button></form>
+
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Registered</h2></div>
+      <?php if (empty($this->servers)): ?><p class="ai-muted ai-pad">None yet — add remote Attack Inbox API URLs.</p>
+      <?php else: ?><ul class="ai-ip-list"><?php foreach ($this->servers as $s): ?>
+        <li>
+          <strong><?php echo htmlspecialchars((string)($s['name']??'')); ?></strong>
+          <code><?php echo htmlspecialchars((string)($s['url']??'')); ?></code>
+          <form method="post" style="display:inline">
+            <input type="hidden" name="act" value="remove">
+            <input type="hidden" name="name" value="<?php echo htmlspecialchars((string)($s['name']??'')); ?>">
+            <button class="ai-link" type="submit">Remove</button>
+          </form>
+        </li>
+      <?php endforeach; ?></ul><?php endif; ?>
+    </div>
+
+    <?php if ($poll): ?>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Poll results</h2></div>
+      <pre class="ai-pre"><?php echo htmlspecialchars(json_encode($poll, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)); ?></pre>
+    </div>
+    <?php endif; ?>
+  <?php endif; ?>
+</div>

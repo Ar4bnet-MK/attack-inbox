@@ -1,0 +1,83 @@
+<?php $s = is_array($this->status) ? $this->status : [];
+$sources = is_array($s['sources'] ?? null) ? $s['sources'] : [];
+$features = is_array($this->features) ? $this->features : [];
+$bd = is_array($this->brandData) ? $this->brandData : [];
+?>
+<?php
+$this->chromeTitle = 'Settings';
+$this->chromeTagline = 'Attack Inbox v' . (string)$this->version . ' · Plan ' . (string)$this->plan;
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (!empty($this->flash)): ?>
+    <div class="ai-banner ai-banner--ok"><?php echo htmlspecialchars($this->flash); ?></div>
+  <?php endif; ?>
+  <?php if (!empty($this->error)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->error); ?></div>
+  <?php endif; ?>
+
+  <div class="ai-grid">
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2>Sources</h2></div>
+      <ul class="ai-kv">
+        <li><span>Fail2ban</span><strong class="<?php echo !empty($sources['fail2ban']) ? 'ok' : 'off'; ?>"><?php echo !empty($sources['fail2ban']) ? 'Connected' : 'Unavailable'; ?></strong></li>
+        <li><span>CrowdSec</span><strong class="<?php echo !empty($sources['crowdsec']) ? 'ok' : 'off'; ?>"><?php echo !empty($sources['crowdsec']) ? 'Connected' : 'Unavailable'; ?></strong></li>
+        <li><span>ModSecurity</span><strong class="<?php echo !empty($sources['modsecurity_audit_log']) ? 'ok' : 'off'; ?>"><?php echo !empty($sources['modsecurity_audit_log']) ? htmlspecialchars((string)$sources['modsecurity_audit_log']) : 'Unavailable'; ?></strong></li>
+      </ul>
+    </section>
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2>License</h2><span class="ai-plan-chip"><?php echo htmlspecialchars((string)$this->plan); ?></span></div>
+      <p class="ai-pad"><?php echo htmlspecialchars((string)$this->licenseNote); ?></p>
+      <?php if (empty($this->isPro)): ?>
+        <p class="ai-pad"><a class="ai-btn" href="<?php echo htmlspecialchars((string)$this->buyUrl); ?>" target="_blank" rel="noopener">Get Pro</a></p>
+      <?php endif; ?>
+    </section>
+  </div>
+
+  <section class="ai-panel">
+    <div class="ai-panel__head"><h2>Brand + badge</h2><span class="ai-pro-pill">Pro</span></div>
+    <p class="ai-pad ai-muted"><?php echo htmlspecialchars((string)($this->brandLockNote ?? 'Vendor label is locked to MK.')); ?></p>
+    <form method="post" class="ai-pad ai-form-grid" <?php echo empty($this->isPro)?'onsubmit="return false;"':''; ?>>
+      <label>Product (locked)
+        <input name="product_locked" value="Attack Inbox" readonly disabled>
+      </label>
+      <label>Vendor (locked)
+        <input name="vendor_locked" value="MK" readonly disabled>
+      </label>
+      <label>Optional site display name
+        <input name="display_name" value="<?php echo htmlspecialchars((string)($bd['display_name'] ?? '')); ?>" placeholder="e.g. Client brand (still shows by MK)" <?php echo empty($this->isPro)?'disabled':''; ?>>
+      </label>
+      <label><input type="checkbox" name="show_badge" value="1" checked disabled> Protected-by badge (always on)</label>
+      <input type="hidden" name="badge_forced" value="1">
+      <button class="ai-btn" type="submit" <?php echo empty($this->isPro)?'disabled':''; ?>>Save</button>
+    </form>
+    <?php if (!empty($this->badgeHtml)): ?>
+      <div class="ai-pad">
+        <p class="ai-muted">Embed HTML (includes MK credit)</p>
+        <pre class="ai-pre"><?php echo htmlspecialchars((string)$this->badgeHtml); ?></pre>
+      </div>
+    <?php endif; ?>
+  </section>
+
+  <section class="ai-panel">
+    <div class="ai-panel__head"><h2>Free vs Pro</h2></div>
+    <table class="ai-feat-table">
+      <thead><tr><th>Feature</th><th>Free</th><th>Pro</th><th></th></tr></thead>
+      <tbody>
+        <?php foreach ($features as $f): ?>
+          <tr>
+            <td><?php echo htmlspecialchars((string)($f['name'] ?? '')); ?></td>
+            <td><?php echo htmlspecialchars((string)($f['free'] ?? '')); ?></td>
+            <td><?php echo htmlspecialchars((string)($f['pro'] ?? '')); ?></td>
+            <td><?php echo !empty($f['unlocked']) ? '✓' : '<span class="ai-pro-pill">Pro</span>'; ?></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="ai-panel">
+    <div class="ai-panel__head"><h2>Helper status</h2></div>
+    <pre class="ai-pre"><?php echo htmlspecialchars((string)$this->statusJson); ?></pre>
+  </section>
+</div>

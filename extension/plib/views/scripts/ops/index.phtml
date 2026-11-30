@@ -1,0 +1,190 @@
+<?php $tab = (string)$this->tab;
+$base = htmlspecialchars((string)$this->urlOps);
+$quiet = is_array($this->quiet) ? $this->quiet : [];
+$sla = is_array($this->sla) ? $this->sla : null;
+$baseL = is_array($this->baselines) ? $this->baselines : null;
+?>
+<?php
+$this->chromeTitle = 'Ops';
+$this->chromeTagline = 'Safe browse, playbooks, SLA';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (!empty($this->flash)): ?><div class="ai-banner ai-banner--ok"><?php echo htmlspecialchars($this->flash); ?></div><?php endif; ?>
+  <?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div>
+  <?php endif; ?>
+
+  <nav class="ai-tabs" aria-label="Ops sections">
+    <?php foreach (['safe'=>'Safe browse','quiet'=>'Quiet hours','playbooks'=>'Playbooks','peer'=>'Peer intel','sla'=>'SLA','rollback'=>'Rollback','baselines'=>'Baselines','attack'=>'Under Attack','escalate'=>'Ban escalate'] as $k=>$lab): ?>
+      <a class="<?php echo $tab===$k?'is-active':''; ?>" href="<?php echo $base; ?>?tab=<?php echo $k; ?>"><?php echo htmlspecialchars($lab); ?></a>
+    <?php endforeach; ?>
+  </nav>
+
+  <?php if ($tab === 'safe'): ?>
+    <form method="post" class="ai-card-form" <?php echo empty($this->isPro)?'onsubmit="return false;"':''; ?>>
+      <input type="hidden" name="act" value="safe-browse">
+      <div class="ai-field"><label>Domain / host</label><input name="domain" placeholder="www.example.com" required <?php echo empty($this->isPro)?'disabled':''; ?>></div>
+      <div class="ai-field"><label>Minutes</label><input name="minutes" type="number" value="15" min="1" max="240" <?php echo empty($this->isPro)?'disabled':''; ?>></div>
+      <button class="ai-btn" <?php echo empty($this->isPro)?'disabled':''; ?>>Start window</button>
+    </form>
+    <p class="ai-muted ai-pad">Hides ModSecurity noise for that host in the inbox only — not a WAF bypass.</p>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Active windows</h2></div>
+      <?php if (empty($this->safeList)): ?><p class="ai-muted ai-pad">None</p>
+      <?php else: ?><ul class="ai-ip-list"><?php foreach ($this->safeList as $w): ?>
+        <li><strong><?php echo htmlspecialchars((string)($w['domain']??$w['host']??'')); ?></strong>
+          until <?php echo htmlspecialchars((string)($w['until']??'')); ?>
+          (<?php echo htmlspecialchars((string)($w['minutes']??'')); ?>m)</li>
+      <?php endforeach; ?></ul><?php endif; ?>
+    </div>
+
+  <?php elseif ($tab === 'quiet'): ?>
+    <form method="post" class="ai-panel" <?php echo empty($this->isPro)?'onsubmit="return false;"':''; ?>>
+      <input type="hidden" name="act" value="quiet-hours">
+      <div class="ai-panel__head"><h2>Quiet hours</h2><span class="ai-pro-pill">Pro</span></div>
+      <div class="ai-pad ai-form-grid">
+        <label><input type="checkbox" name="enabled" value="1" <?php echo !empty($quiet['enabled'])?'checked':''; ?> <?php echo empty($this->isPro)?'disabled':''; ?>> Enabled</label>
+        <label>Start <input type="text" name="start" value="<?php echo htmlspecialchars((string)($quiet['start']??'22:00')); ?>" <?php echo empty($this->isPro)?'disabled':''; ?>></label>
+        <label>End <input type="text" name="end" value="<?php echo htmlspecialchars((string)($quiet['end']??'07:00')); ?>" <?php echo empty($this->isPro)?'disabled':''; ?>></label>
+        <button class="ai-btn" type="submit" <?php echo empty($this->isPro)?'disabled':''; ?>>Save</button>
+      </div>
+      <p class="ai-muted ai-pad">Suppresses digest noise overnight; inbox still collects.</p>
+    </form>
+
+  <?php elseif ($tab === 'playbooks'): ?>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Response playbooks</h2><span class="ai-pro-pill">Pro</span></div>
+      <?php if (empty($this->playbooks)): ?><p class="ai-muted ai-pad">No playbooks.</p>
+      <?php else: foreach ($this->playbooks as $pb): $pid=(string)($pb['id']??''); ?>
+        <div class="ai-pad" style="border-bottom:1px solid var(--ai-line)">
+          <h3 style="margin:0 0 6px"><?php echo htmlspecialchars((string)($pb['label']??$pb['title']??$pid)); ?></h3>
+          <?php if (!empty($pb['steps']) && is_array($pb['steps'])): ?>
+            <ol><?php foreach ($pb['steps'] as $s): ?><li><?php echo htmlspecialchars(is_scalar($s)?(string)$s:json_encode($s)); ?></li><?php endforeach; ?></ol>
+          <?php endif; ?>
+          <?php if ($pid !== '' && !empty($this->isPro)): ?>
+          <form method="post" class="ai-card-form">
+            <input type="hidden" name="act" value="playbook-run">
+            <input type="hidden" name="playbook" value="<?php echo htmlspecialchars($pid); ?>">
+            <div class="ai-field"><label>Domain (optional)</label><input name="domain" placeholder="shop.example.com"></div>
+            <div class="ai-field"><label>IP (optional)</label><input name="ip" placeholder="attacker IP"></div>
+            <button class="ai-btn" type="submit">Run playbook</button>
+          </form>
+          <?php endif; ?>
+        </div>
+      <?php endforeach; endif; ?>
+      <?php if (!empty($this->playbookResult)): ?>
+        <pre class="ai-pre"><?php echo htmlspecialchars(json_encode($this->playbookResult, JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)); ?></pre>
+      <?php endif; ?>
+    </div>
+
+  <?php elseif ($tab === 'peer'): ?>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Peer intel (this host)</h2><span class="ai-pro-pill">Pro</span></div>
+      <p class="ai-muted ai-pad">IPs seen across multiple sources or hosts on this server — not external threat feeds.</p>
+      <?php $items = (is_array($this->peer) ? ($this->peer['items'] ?? []) : []); ?>
+      <?php if (empty($items)): ?><p class="ai-muted ai-pad">No multi-target IPs yet.</p>
+      <?php else: ?>
+        <div class="ai-table-wrap"><table class="ai-table">
+          <thead><tr><th>IP</th><th>Events</th><th>Sources</th><th>Targets</th><th>Score</th><th></th></tr></thead>
+          <tbody>
+          <?php foreach ($items as $it): $ip=(string)($it['ip']??''); ?>
+            <tr>
+              <td><code class="ai-ip"><?php echo htmlspecialchars($ip); ?></code></td>
+              <td><?php echo (int)($it['events']??0); ?></td>
+              <td><?php echo htmlspecialchars(implode(', ', (array)($it['sources']??[]))); ?></td>
+              <td><?php echo htmlspecialchars(implode(', ', array_slice((array)($it['targets']??[]),0,4))); ?></td>
+              <td><?php echo (int)($it['score']??0); ?></td>
+              <td><?php if ($ip): ?><a class="ai-link" href="<?php echo htmlspecialchars(pm_Context::getActionUrl('investigate','index')); ?>?ip=<?php echo urlencode($ip); ?>">Investigate</a><?php endif; ?></td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table></div>
+      <?php endif; ?>
+    </div>
+
+  <?php elseif ($tab === 'sla'): ?>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>SLA</h2><span class="ai-pro-pill">Pro</span></div>
+      <?php if (!$sla): ?><p class="ai-muted ai-pad">No data.</p>
+      <?php else: ?>
+        <ul class="ai-kv ai-pad">
+          <li><span>Samples</span><strong><?php echo (int)($sla['count']??$sla['samples']??0); ?></strong></li>
+          <li><span>Avg minutes to action</span><strong><?php echo htmlspecialchars((string)($sla['avg_minutes']??'—')); ?></strong></li>
+        </ul>
+        <?php if (!empty($sla['samples']) && is_array($sla['samples'])): ?>
+          <ul class="ai-ip-list"><?php foreach (array_slice($sla['samples'],0,20) as $s): ?>
+            <li><?php echo htmlspecialchars(is_scalar($s)?(string)$s:json_encode($s)); ?></li>
+          <?php endforeach; ?></ul>
+        <?php endif; ?>
+      <?php endif; ?>
+    </div>
+
+  <?php elseif ($tab === 'rollback'): ?>
+    <form method="post" class="ai-pad" <?php echo empty($this->isPro)?'onsubmit="return false;"':''; ?>>
+      <input type="hidden" name="act" value="rollback-run">
+      <button class="ai-btn" <?php echo empty($this->isPro)?'disabled':''; ?>>Run allowlist expiry now</button>
+    </form>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Pending expiries</h2></div>
+      <?php if (empty($this->rollback)): ?><p class="ai-muted ai-pad">None</p>
+      <?php else: ?><ul class="ai-ip-list"><?php foreach ($this->rollback as $r): ?>
+        <li><code class="ai-ip"><?php echo htmlspecialchars((string)($r['ip']??'')); ?></code>
+          expires <?php echo htmlspecialchars((string)($r['expires']??$r['until']??'')); ?></li>
+      <?php endforeach; ?></ul><?php endif; ?>
+    </div>
+
+  <?php elseif ($tab === 'baselines'): ?>
+    <form method="post" class="ai-pad" <?php echo empty($this->isPro)?'onsubmit="return false;"':''; ?>>
+      <input type="hidden" name="act" value="retention-run">
+      <label>Keep days <input type="number" name="days" value="90" min="1" max="365" <?php echo empty($this->isPro)?'disabled':''; ?>></label>
+      <button class="ai-btn" <?php echo empty($this->isPro)?'disabled':''; ?>>Run retention cleanup</button>
+    </form>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Baselines</h2><span class="ai-pro-pill">Pro</span></div>
+      <?php if (!$baseL): ?><p class="ai-muted ai-pad">No data.</p>
+      <?php else: ?>
+        <ul class="ai-kv ai-pad">
+          <li><span>Last 24h</span><strong><?php echo htmlspecialchars(is_scalar($baseL['last24h']??null)?(string)$baseL['last24h']:json_encode($baseL['last24h']??[])); ?></strong></li>
+          <li><span>Avg prev day</span><strong><?php echo htmlspecialchars((string)($baseL['avg_prev_day']??'—')); ?></strong></li>
+        </ul>
+        <?php if (!empty($baseL['spikes']) && is_array($baseL['spikes'])): ?>
+          <div class="ai-pad"><strong>Spikes</strong>
+            <ul class="ai-ip-list"><?php foreach ($baseL['spikes'] as $sp): ?>
+              <li><?php echo htmlspecialchars(is_scalar($sp)?(string)$sp:json_encode($sp)); ?></li>
+            <?php endforeach; ?></ul>
+          </div>
+        <?php endif; ?>
+      <?php endif; ?>
+    </div>
+
+  <?php elseif ($tab === 'attack'): $ua = is_array($this->underAttack) ? $this->underAttack : []; ?>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Under Attack mode</h2><span class="ai-pro-pill">Pro</span></div>
+      <p class="ai-pad ai-muted">Tightens Fail2ban / ModSecurity paranoia temporarily, then auto-reverts.</p>
+      <p class="ai-pad">Status: <strong><?php echo !empty($ua['enabled']) ? 'ON until ' . htmlspecialchars((string)($ua['until_ts'] ?? '')) : 'OFF'; ?></strong></p>
+      <form method="post" class="ai-pad" style="display:inline" <?php echo empty($this->isPro)?'onsubmit="return false;"':''; ?>>
+        <input type="hidden" name="act" value="under-attack-on">
+        <label>Minutes <input type="number" name="minutes" value="60" min="5" max="720" <?php echo empty($this->isPro)?'disabled':''; ?>></label>
+        <button class="ai-btn" <?php echo empty($this->isPro)?'disabled':''; ?>>Enable</button>
+      </form>
+      <form method="post" style="display:inline" <?php echo empty($this->isPro)?'onsubmit="return false;"':''; ?>>
+        <input type="hidden" name="act" value="under-attack-off">
+        <button class="ai-btn" <?php echo empty($this->isPro)?'disabled':''; ?>>Disable</button>
+      </form>
+    </div>
+
+  <?php elseif ($tab === 'escalate'): $er = is_array($this->escalateResult) ? $this->escalateResult : null; ?>
+    <form method="post" class="ai-panel" <?php echo empty($this->isPro)?'onsubmit="return false;"':''; ?>>
+      <input type="hidden" name="act" value="ban-escalate">
+      <div class="ai-panel__head"><h2>Ban escalation</h2><span class="ai-pro-pill">Pro</span></div>
+      <div class="ai-pad ai-form-grid">
+        <label>IP <input name="ip" required placeholder="1.2.3.4" <?php echo empty($this->isPro)?'disabled':''; ?>></label>
+        <button class="ai-btn" <?php echo empty($this->isPro)?'disabled':''; ?>>Escalate ladder</button>
+      </div>
+      <?php if ($er): ?>
+        <pre class="ai-pre ai-pad"><?php echo htmlspecialchars(json_encode($er, JSON_PRETTY_PRINT)); ?></pre>
+      <?php endif; ?>
+    </form>
+  <?php endif; ?>
+</div>

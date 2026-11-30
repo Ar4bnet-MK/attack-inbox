@@ -1,0 +1,26 @@
+<?php
+$this->chromeTitle = 'Audit';
+$this->chromeTagline = 'Action history';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div>
+  <?php elseif (empty($this->items)): ?>
+    <p class="ai-muted">No audit entries yet.</p>
+  <?php else: ?>
+    <div class="ai-table-wrap"><table class="ai-table">
+      <thead><tr><th>Time</th><th>Action</th><th>IP</th><th>Detail</th></tr></thead>
+      <tbody>
+      <?php foreach ($this->items as $i): ?>
+        <tr>
+          <td class="ai-time"><?php echo htmlspecialchars((string)($i['ts'] ?? '')); ?></td>
+          <td><?php echo htmlspecialchars((string)($i['action'] ?? '')); ?></td>
+          <td><code class="ai-ip"><?php echo htmlspecialchars((string)($i['ip'] ?? '')); ?></code></td>
+          <td class="ai-reason"><?php echo htmlspecialchars((string)($i['detail'] ?? '')); ?></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table></div>
+  <?php endif; ?>
+</div>

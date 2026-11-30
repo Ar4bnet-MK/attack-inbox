@@ -1,0 +1,9 @@
+Subject: Extension submission — Attack Inbox 0.4.6 (Freemium Security) — Mohamed Elkaffas / MK
+To: plesk-extensions@webpros.com
+From: Mohamed Elkaffas <info@ar4bnet.com>
+
+Clickable draft with attachments:
+  packaging/marketplace/submission-email/Attack-Inbox-0.4.6-Plesk-Submission.eml
+  packaging/marketplace/submission-email/OPEN-EMAIL.html
+Compressed pack:
+  packaging/marketplace/submission-email/attack-inbox-plesk-submission.zip

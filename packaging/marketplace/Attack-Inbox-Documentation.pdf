@@ -1,0 +1,206 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 9 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 2035 >>
+stream
+BT /F1 10 Tf 50 800 Td 12 TL
+(# Attack Inbox - User Guide) Tj
+T* () Tj
+T* (**Version 0.4.5** - Plesk Obsidian - AlmaLinux / Rocky / RHEL  ) Tj
+T* (**Vendor:** MK - https://addons.ar4bnet.com  ) Tj
+T* (**Email:** info@ar4bnet.com  ) Tj
+T* (**Category:** Security) Tj
+T* () Tj
+T* (---) Tj
+T* () Tj
+T* (## 1. What it does) Tj
+T* () Tj
+T* (Attack Inbox shows bans and blocks from **Fail2ban**, **CrowdSec**, and **ModSecurity** in one ) Tj
+T* (Plesk admin screen. You can **Unban** or **Allowlist** IPs without SSH.) Tj
+T* () Tj
+T* (- **Free:** day-to-day incident handling + host Security Score) Tj
+T* (- **Pro:** Site CVE Watch, automation, digests, webhooks, deeper investigation tools) Tj
+T* () Tj
+T* (---) Tj
+T* () Tj
+T* (## 2. Requirements) Tj
+T* () Tj
+T* (- Plesk Obsidian **18.0.60+** \(Linux\)) Tj
+T* (- Admin access) Tj
+T* (- At least one of: Fail2ban, CrowdSec, ModSecurity \(extension still installs if some are missin) Tj
+T* (g\)) Tj
+T* (- Outbound HTTPS for Pro Site CVE intel \(OSV.dev, wordpress.org\) and for package metadata \(dnf\)) Tj
+T* () Tj
+T* (---) Tj
+T* () Tj
+T* (## 3. Install) Tj
+T* () Tj
+T* (1. Extensions ? My Extensions ? **Add Extension** \(or Marketplace listing\)) Tj
+T* (2. Upload / install `attack-inbox` ZIP) Tj
+T* (3. Open **Attack Inbox** from the Extensions menu) Tj
+T* (4. Click **Refresh** on Inbox to collect first events) Tj
+T* () Tj
+T* (Post-install creates cron \(`*/15` ? `cron-tick`\) and seeds a safe localhost allowlist.) Tj
+T* () Tj
+T* (CLI \(recommended when UI upload is unavailable\):) Tj
+T* () Tj
+T* (```bash) Tj
+T* (plesk bin extension --install /path/to/attack-inbox-0.4.5-freemium.zip) Tj
+T* (# or upgrade) Tj
+T* (plesk bin extension --upgrade /path/to/attack-inbox-0.4.5-freemium.zip) Tj
+T* (```) Tj
+T* () Tj
+T* (Download: [attack-inbox.zip]\(/downloads/attack-inbox.zip\)) Tj
+T* () Tj
+T* (---) Tj
+T* () Tj
+T* (## 4. Free walkthrough) Tj
+T* () Tj
+T* (### Inbox) Tj
+T* (- Filter by source / status / search) Tj
+T* (- Row menu: Unban, Allow \(Investigate is the primary link\)) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 9 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 2247 >>
+stream
+BT /F1 10 Tf 50 800 Td 12 TL
+(- Select rows ? Bulk unban / Bulk allow \(allowlist Free cap = 10\)) Tj
+T* (- Lockout banner if an allowlisted IP is still banned) Tj
+T* () Tj
+T* (### Allowlist) Tj
+T* (- Add IP/CIDR globally ? Fail2ban + CrowdSec \(+ ModSecurity sync\)) Tj
+T* (- Free capped at 10 non-loopback entries) Tj
+T* () Tj
+T* (### Score) Tj
+T* (- Host defensive posture **0-100**) Tj
+T* (- Package CVE list from `dnf updateinfo` \(OS errata - not a web pentest\)) Tj
+T* (- Clickable recommendations) Tj
+T* () Tj
+T* (### Health / Harden) Tj
+T* (- Helper diagnostics, cron status, DB size) Tj
+T* (- Exposure scan, SSL/headers, PHP signals, persistence checks \(Free overview\)) Tj
+T* () Tj
+T* (### Investigate) Tj
+T* (- Two-column case page: evidence and actions) Tj
+T* (- Free: events, engine verify, explain, preview, forensic pack) Tj
+T* (- Pro adds: Geo/ASN, storyline, abuse mailto) Tj
+T* () Tj
+T* (### Tools / Settings) Tj
+T* (- Tools hub lists all modules; Pro items show a Pro badge) Tj
+T* (- Settings: sources health, plan, feature matrix, locked MK brand) Tj
+T* () Tj
+T* (---) Tj
+T* () Tj
+T* (## 5. Pro features) Tj
+T* () Tj
+T* (Unlock via **Plesk ? Tools & Settings ? License Information ? Retrieve Keys** after purchasing ) Tj
+T* (the Attack Inbox Pro additional key.) Tj
+T* () Tj
+T* (### Site CVE Watch) Tj
+T* (- Scans local Plesk vhosts for WordPress, Laravel, vBulletin, phpMyAdmin) Tj
+T* (- Matches Critical/High using OSV.dev and wordpress.org) Tj
+T* (- Sensitive paths \(e.g. `.env`\) alert only if publicly downloadable over HTTP\(S\)) Tj
+T* () Tj
+T* (### Automation & notify) Tj
+T* (- Email digests, webhooks \(Slack/Discord/Telegram/Teams/PagerDuty and generic\)) Tj
+T* (- Auto-response rules and policy packs) Tj
+T* (- Watch list, mute/snooze, false-positive workflow) Tj
+T* () Tj
+T* (### Ops) Tj
+T* (- Safe browse, quiet hours, playbooks, SLA) Tj
+T* (- Under Attack mode \(auto-revert\), ban escalation) Tj
+T* (- Allowlist expiry rollback, baselines, peer intel, fleet poll) Tj
+T* () Tj
+T* (### Harden \(Pro\)) Tj
+T* (- File integrity baseline/scan, WordPress deep audit) Tj
+T* (- Permissions audit/fix, login audit + geo, monthly report) Tj
+T* () Tj
+T* (---) Tj
+T* () Tj
+T* (## 6. Licensing \(freemium\)) Tj
+T* () Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 8 0 R /Resources << /Font << /F1 9 0 R >> >> >>
+endobj
+8 0 obj
+<< /Length 1500 >>
+stream
+BT /F1 10 Tf 50 800 Td 12 TL
+(| Mode | How |) Tj
+T* (|------|-----|) Tj
+T* (| Free | Default after install |) Tj
+T* (| Pro | Plesk Key Administrator additional key for module `attack-inbox` |) Tj
+T* () Tj
+T* (There is **no** MK private license server. Lab unlock tokens are vendor-only and are **not** in) Tj
+T* (cluded in the public ZIP.) Tj
+T* () Tj
+T* (Product: https://addons.ar4bnet.com/product/attack-inbox  ) Tj
+T* (Email: info@ar4bnet.com) Tj
+T* () Tj
+T* (---) Tj
+T* () Tj
+T* (## 7. Privacy & network) Tj
+T* () Tj
+T* (- Event data stays on the server \(SQLite under the module var directory\)) Tj
+T* (- Optional outbound calls:) Tj
+T* (  - Pro Site CVE: `api.osv.dev`, `api.wordpress.org`) Tj
+T* (  - Package Score: distribution mirrors via `dnf`) Tj
+T* (  - Webhooks: only if configured by the administrator) Tj
+T* (- No CVE rule feed is loaded from the vendor website) Tj
+T* () Tj
+T* (---) Tj
+T* () Tj
+T* (## 8. Support) Tj
+T* () Tj
+T* (- Docs \(this site\): https://addons.ar4bnet.com/docs/attack-inbox) Tj
+T* (- PDF: https://addons.ar4bnet.com/downloads/Attack-Inbox-Documentation.pdf) Tj
+T* (- Product: https://addons.ar4bnet.com/product/attack-inbox) Tj
+T* (- Email: info@ar4bnet.com) Tj
+T* (- Vendor: MK) Tj
+T* () Tj
+T* (---) Tj
+T* () Tj
+T* (## 9. Disclaimer) Tj
+T* () Tj
+T* (Security Score and Site CVE Watch are **defensive configuration / inventory tools**. They are *) Tj
+T* (*not** a penetration test, exploit framework, or guarantee of absence of vulnerabilities.) Tj
+T* () Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000253 00000 n 
+0000002340 00000 n 
+0000002466 00000 n 
+0000004765 00000 n 
+0000004891 00000 n 
+0000006443 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+6513
+%%EOF

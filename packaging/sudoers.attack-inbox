@@ -1,0 +1,6 @@
+# Attack Inbox (MK) — least-privilege sudo for Plesk panel user
+# Install: cp to /etc/sudoers.d/attack-inbox && chmod 440 && visudo -cf ...
+# Backup before install.
+
+Defaults:psaadm !requiretty
+psaadm ALL=(root) NOPASSWD: /root/projects/attack-inbox/helper/attack-inbox-helper-sudo.sh

@@ -1,0 +1,36 @@
+<?php $this->navActive = 'digests'; $c = is_array($this->cfg) ? $this->cfg : []; ?>
+<?php
+$this->chromeTitle = 'Digests';
+$this->chromeTagline = 'Scheduled email summaries';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (!empty($this->flash)): ?><div class="ai-banner ai-banner--ok"><?php echo htmlspecialchars($this->flash); ?></div><?php endif; ?>
+
+  <?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div>
+  <?php endif; ?>
+
+  <form method="post" action="<?php echo htmlspecialchars($this->urlDigests); ?>" class="ai-panel" <?php echo empty($this->isPro) ? 'onsubmit="return false;"' : ''; ?>>
+    <input type="hidden" name="act" value="save">
+    <div class="ai-panel__head"><h2>Email digest</h2><?php if (empty($this->isPro)): ?><span class="ai-pro-pill">Pro</span><?php endif; ?></div>
+    <div class="ai-pad ai-form-grid">
+      <label><input type="checkbox" name="email_enabled" value="1" <?php echo !empty($c['email_enabled']) ? 'checked' : ''; ?> <?php echo empty($this->isPro) ? 'disabled' : ''; ?>> Enable email digest</label>
+      <input type="email" name="email_to" placeholder="ops@example.com" value="<?php echo htmlspecialchars((string)($c['email_to'] ?? '')); ?>" <?php echo empty($this->isPro) ? 'disabled' : ''; ?>>
+      <select name="schedule" <?php echo empty($this->isPro) ? 'disabled' : ''; ?>>
+        <?php foreach (['hourly','daily','weekly'] as $s): ?>
+          <option value="<?php echo $s; ?>" <?php echo (($c['schedule'] ?? '') === $s) ? 'selected' : ''; ?>><?php echo ucfirst($s); ?></option>
+        <?php endforeach; ?>
+      </select>
+      <button class="ai-btn" type="submit" <?php echo empty($this->isPro) ? 'disabled' : ''; ?>>Save</button>
+    </div>
+    <p class="ai-muted ai-pad">Last sent: <?php echo htmlspecialchars((string)($c['last_sent'] ?? 'never')); ?> · Worker checks every 15 minutes. Quiet hours can suppress sends.</p>
+  </form>
+
+  <?php if (!empty($this->isPro)): ?>
+  <form method="post" action="<?php echo htmlspecialchars($this->urlDigests); ?>" class="ai-pad">
+    <input type="hidden" name="act" value="send_now">
+    <button class="ai-btn" type="submit">Send email now</button>
+  </form>
+  <?php endif; ?>
+</div>

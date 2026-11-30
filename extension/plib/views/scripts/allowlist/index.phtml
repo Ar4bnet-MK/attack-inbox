@@ -1,0 +1,48 @@
+<?php
+$this->chromeTitle = 'Allowlist';
+$this->chromeTagline = 'Global — Fail2ban + CrowdSec' . (!empty($this->modsecSync) ? ' + ModSecurity (Pro)' : '');
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (!empty($this->error)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->error); ?></div>
+  <?php endif; ?>
+  <?php if (!empty($this->flash)): ?>
+    <div class="ai-banner ai-banner--ok"><?php echo htmlspecialchars($this->flash); ?></div>
+  <?php endif; ?>
+
+  <div class="ai-banner ai-banner--ok">
+    Adds are <strong>global</strong>: Fail2ban + CrowdSec. Bans cleared.
+    <?php if (empty($this->isPro)): ?>
+      Free cap: <strong><?php echo (int)$this->cap; ?></strong> entries. ModSecurity sync is <span class="ai-pro-pill">Pro</span>.
+    <?php else: ?>
+      Pro: unlimited + ModSecurity sync enabled.
+    <?php endif; ?>
+  </div>
+
+  <form class="ai-card-form" method="get" action="<?php echo htmlspecialchars($this->urlAllowlist); ?>">
+    <div class="ai-field">
+      <label for="ai-add-ip">IP or CIDR</label>
+      <input id="ai-add-ip" type="text" name="add" placeholder="203.0.113.10 or 203.0.113.0/24" required autocomplete="off">
+    </div>
+    <button type="submit" class="ai-btn">Add globally</button>
+  </form>
+
+  <div class="ai-panel">
+    <div class="ai-panel__head">
+      <h2>Trusted addresses (<?php echo (int)$this->count; ?> / <?php echo empty($this->isPro) ? (int)$this->cap : '∞'; ?>)</h2>
+      <?php if (!empty($this->path)): ?>
+        <span class="ai-muted"><?php echo htmlspecialchars((string)$this->path); ?></span>
+      <?php endif; ?>
+    </div>
+    <?php if (empty($this->items)): ?>
+      <p class="ai-muted ai-pad">No allowlisted IPs yet.</p>
+    <?php else: ?>
+      <ul class="ai-ip-list">
+        <?php foreach ($this->items as $ip): ?>
+          <li><code class="ai-ip"><?php echo htmlspecialchars((string)$ip); ?></code></li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+<?php
+$this->chromeTitle = 'Tools';
+$this->chromeTagline = 'Detect · Defend · Notify & export';
+echo $this->render('partials/chrome.phtml');
+$groups = is_array($this->toolGroups) ? $this->toolGroups : [];
+$isPro = !empty($this->isPro);
+?>
+  <?php foreach ($groups as $g): ?>
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2><?php echo htmlspecialchars((string)($g['title'] ?? '')); ?></h2></div>
+      <div class="ai-tool-grid">
+        <?php foreach ((array)($g['items'] ?? []) as $it): ?>
+          <?php
+            $locked = !empty($it['pro']) && !$isPro;
+            $url = (string)($it['url'] ?? '#');
+          ?>
+          <a class="ai-tool-card <?php echo $locked ? 'is-locked' : ''; ?>" href="<?php echo htmlspecialchars($url); ?>">
+            <div class="ai-tool-card__name">
+              <?php echo htmlspecialchars((string)($it['name'] ?? '')); ?>
+              <?php if (!empty($it['pro'])): ?><span class="ai-pro-pill">Pro</span><?php endif; ?>
+            </div>
+            <div class="ai-tool-card__desc"><?php echo htmlspecialchars((string)($it['desc'] ?? '')); ?></div>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endforeach; ?>
+</div>

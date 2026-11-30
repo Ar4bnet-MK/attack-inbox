@@ -1,0 +1,31 @@
+<?php
+$this->headLink()->appendStylesheet($this->cssUrl);
+$title = (string)($this->chromeTitle ?? $this->pageTitle ?? 'Attack Inbox');
+$tag = (string)($this->chromeTagline ?? 'Security operations');
+$logo = htmlspecialchars(pm_Context::getBaseUrl() . 'img/logo.svg');
+$locale = 'en-US';
+try {
+    if (class_exists('pm_Locale')) {
+        $locale = (string)pm_Locale::getCode();
+    }
+} catch (Exception $e) {
+}
+$rtl = (stripos($locale, 'ar') === 0);
+if ($rtl) {
+    echo '<script>try{document.documentElement.setAttribute("dir","rtl");document.documentElement.lang="ar";}catch(e){}</script>';
+}
+?>
+<div class="ai-app<?php echo $rtl ? ' is-rtl' : ''; ?>">
+  <header class="ai-top">
+    <div class="ai-identity">
+      <img class="ai-logo" src="<?php echo $logo; ?>" width="40" height="40" alt="Attack Inbox">
+      <div>
+        <h1 class="ai-title"><?php echo htmlspecialchars($title); ?></h1>
+        <p class="ai-tagline"><?php echo htmlspecialchars($tag); ?></p>
+      </div>
+    </div>
+    <?php if (!empty($this->chromeRight)): ?>
+      <div class="ai-top__right"><?php echo $this->chromeRight; ?></div>
+    <?php endif; ?>
+  </header>
+  <?php echo $this->render('partials/nav.phtml'); ?>

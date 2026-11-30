@@ -1,0 +1,38 @@
+<?php
+$this->chromeTitle = 'Watch';
+$this->chromeTagline = 'Watched IPs + alerts';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (!empty($this->flash)): ?><div class="ai-banner ai-banner--ok"><?php echo htmlspecialchars($this->flash); ?></div><?php endif; ?>
+  <?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div>
+  <?php endif; ?>
+  <form method="post" class="ai-card-form" <?php echo empty($this->isPro)?'onsubmit="return false;"':''; ?>>
+    <input type="hidden" name="act" value="add">
+    <div class="ai-field"><label>IP</label><input name="ip" required value="<?php echo htmlspecialchars((string)$this->prefillIp); ?>" <?php echo empty($this->isPro)?'disabled':''; ?>></div>
+    <div class="ai-field"><label>Note</label><input name="note" placeholder="scanner / VPN / client" <?php echo empty($this->isPro)?'disabled':''; ?>></div>
+    <button class="ai-btn" <?php echo empty($this->isPro)?'disabled':''; ?>>Watch</button>
+  </form>
+  <div class="ai-panel">
+    <div class="ai-panel__head"><h2>Watchlist</h2><?php if (empty($this->isPro)): ?><span class="ai-pro-pill">Pro</span><?php endif; ?></div>
+    <?php if (empty($this->items)): ?><p class="ai-muted ai-pad">None</p>
+    <?php else: ?><ul class="ai-ip-list"><?php foreach ($this->items as $m):
+      $ip=(string)($m['ip']??'');
+    ?>
+      <li>
+        <code class="ai-ip"><?php echo htmlspecialchars($ip); ?></code>
+        — <?php echo htmlspecialchars((string)($m['note']??'')); ?>
+        <span class="ai-muted"><?php echo htmlspecialchars((string)($m['added']??$m['ts']??'')); ?></span>
+        <?php if (!empty($this->isPro) && $ip!==''): ?>
+          <form method="post" style="display:inline">
+            <input type="hidden" name="act" value="remove">
+            <input type="hidden" name="ip" value="<?php echo htmlspecialchars($ip); ?>">
+            <button class="ai-link" type="submit">Remove</button>
+          </form>
+          <a class="ai-link" href="<?php echo htmlspecialchars(pm_Context::getActionUrl('investigate','index')); ?>?ip=<?php echo urlencode($ip); ?>">Investigate</a>
+        <?php endif; ?>
+      </li>
+    <?php endforeach; ?></ul><?php endif; ?>
+  </div>
+</div>

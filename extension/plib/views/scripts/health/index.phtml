@@ -1,0 +1,34 @@
+<?php
+$this->chromeTitle = 'Health';
+$this->chromeTagline = 'Helper · cron · database · diagnostics';
+echo $this->render('partials/chrome.phtml');
+$h = is_array($this->health) ? $this->health : [];
+$checks = is_array($h['checks'] ?? null) ? $h['checks'] : [];
+$bundle = is_array($h['bundle'] ?? null) ? $h['bundle'] : [];
+?>
+  <?php if (!empty($this->error)): ?>
+    <div class="ai-alert ai-alert--warn"><?php echo htmlspecialchars((string)$this->error); ?></div>
+  <?php endif; ?>
+
+  <section class="ai-panel">
+    <div class="ai-panel__head"><h2>Diagnostics</h2></div>
+    <table class="ai-table">
+      <thead><tr><th>Check</th><th>Status</th><th>Detail</th></tr></thead>
+      <tbody>
+        <?php foreach ($checks as $c): if (!is_array($c)) continue; ?>
+          <tr>
+            <td><?php echo htmlspecialchars((string)($c['title'] ?? $c['id'] ?? '')); ?></td>
+            <td><span class="ai-status ai-status--<?php echo !empty($c['ok']) ? 'clear' : 'active'; ?>"><?php echo !empty($c['ok']) ? 'OK' : 'Issue'; ?></span></td>
+            <td class="ai-reason"><?php echo htmlspecialchars((string)($c['detail'] ?? '')); ?></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="ai-panel">
+    <div class="ai-panel__head"><h2>Support bundle (no secrets)</h2></div>
+    <p class="ai-muted">Saved under module data as <code>diag_bundle.json</code>.</p>
+    <pre class="ai-pre"><?php echo htmlspecialchars(json_encode($bundle, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)); ?></pre>
+  </section>
+</div>

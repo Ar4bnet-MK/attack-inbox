@@ -1,0 +1,355 @@
+<?php
+/** Attack Inbox by MK — Inbox */
+$fs = htmlspecialchars((string)$this->filterSource);
+$fst = htmlspecialchars((string)$this->filterStatus);
+$fq = htmlspecialchars((string)$this->filterQ);
+$srcHealth = is_array($this->status) ? ($this->status['sources'] ?? []) : [];
+$sources = ['all' => 'All sources'];
+if (!empty($srcHealth['fail2ban'])) {
+    $sources['fail2ban'] = 'Fail2ban';
+}
+if (!empty($srcHealth['crowdsec'])) {
+    $sources['crowdsec'] = 'CrowdSec';
+}
+if (!empty($srcHealth['modsecurity_audit_log'])) {
+    $sources['modsecurity'] = 'ModSecurity';
+}
+if (count($sources) === 1) {
+    $sources = [
+        'all' => 'All sources',
+        'fail2ban' => 'Fail2ban',
+        'crowdsec' => 'CrowdSec',
+        'modsecurity' => 'ModSecurity',
+    ];
+}
+$statuses = [
+    'all' => 'Any status',
+    'active' => 'Active',
+    'resolved' => 'Resolved',
+    'info' => 'Info',
+];
+$this->chromeTitle = 'Inbox';
+$this->chromeTagline = 'Fail2ban · CrowdSec · ModSecurity — unified events';
+ob_start();
+?>
+<div class="ai-health" title="Source availability">
+  <span class="ai-dot <?php echo !empty($srcHealth['fail2ban']) ? 'on' : 'off'; ?>">Fail2ban</span>
+  <span class="ai-dot <?php echo !empty($srcHealth['crowdsec']) ? 'on' : 'off'; ?>">CrowdSec</span>
+  <span class="ai-dot <?php echo !empty($srcHealth['modsecurity_audit_log']) ? 'on' : 'off'; ?>">ModSecurity</span>
+</div>
+<?php
+$this->chromeRight = ob_get_clean();
+echo $this->render('partials/chrome.phtml');
+?>
+
+  <?php if (!empty($this->error)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->error); ?></div>
+  <?php endif; ?>
+  <?php if (!empty($this->flash)): ?>
+    <div class="ai-banner ai-banner--ok"><?php echo htmlspecialchars($this->flash); ?></div>
+  <?php endif; ?>
+  <?php if (!empty($this->lockoutWarnings) && is_array($this->lockoutWarnings)): ?>
+    <div class="ai-banner ai-banner--warn">
+      <strong>Lockout protection:</strong> allowlisted IP still banned —
+      <?php
+        $bits = [];
+        foreach ($this->lockoutWarnings as $w) {
+            if (!is_array($w)) continue;
+            $bits[] = (string)($w['ip'] ?? '');
+        }
+        echo htmlspecialchars(implode(', ', array_filter($bits)));
+      ?>
+      . Unban/Allow them to avoid admin lockout.
+    </div>
+  <?php endif; ?>
+
+  <form class="ai-filters" method="get" action="<?php echo htmlspecialchars($this->urlInbox); ?>" id="ai-filter-form">
+    <div class="ai-search">
+      <label class="ai-sr" for="ai-q">Search</label>
+      <input id="ai-q" type="search" name="q" value="<?php echo $fq; ?>" placeholder="Filter by IP, reason, action…" autocomplete="off">
+    </div>
+    <div class="ai-seg" role="group" aria-label="Source">
+      <?php foreach ($sources as $key => $label): ?>
+        <button type="button" name="source" value="<?php echo htmlspecialchars($key); ?>"
+          class="ai-seg__btn <?php echo $fs === $key ? 'is-on' : ''; ?>">
+          <?php echo htmlspecialchars($label); ?>
+        </button>
+      <?php endforeach; ?>
+    </div>
+    <div class="ai-select">
+      <label class="ai-sr" for="ai-status">Status</label>
+      <select id="ai-status" name="status" onchange="this.form.submit()">
+        <?php foreach ($statuses as $key => $label): ?>
+          <option value="<?php echo htmlspecialchars($key); ?>" <?php echo $fst === $key ? 'selected' : ''; ?>>
+            <?php echo htmlspecialchars($label); ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <input type="hidden" name="source" id="ai-source-field" value="<?php echo $fs; ?>">
+  </form>
+  <script>
+  (function () {
+    var form = document.getElementById('ai-filter-form');
+    if (!form) return;
+    form.querySelectorAll('.ai-seg__btn').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var field = document.getElementById('ai-source-field');
+        if (field) field.value = btn.value;
+        form.submit();
+      });
+    });
+  })();
+  </script>
+
+  <div class="ai-meta">
+    Showing <strong><?php echo (int)$this->eventsShown; ?></strong>
+    of <strong><?php echo (int)$this->eventsTotal; ?></strong> events
+    · <?php echo htmlspecialchars((string)$this->historyNote); ?>
+    <?php if (empty($this->isPro)): ?>
+      · <a href="<?php echo htmlspecialchars($this->urlInsights); ?>">Unlock Pro history</a>
+    <?php endif; ?>
+  </div>
+
+  <form method="post" action="<?php echo htmlspecialchars(pm_Context::getActionUrl('index', 'bulk')); ?>" id="ai-bulk-form">
+  <div class="ai-bulk-bar ai-bulk-bar--hidden" id="ai-bulk-bar" hidden>
+    <label><input type="checkbox" id="ai-check-all"> Select visible</label>
+    <span class="ai-bulk-count" id="ai-bulk-count">0 selected</span>
+    <button class="ai-btn" type="submit" name="act" value="unban">Bulk unban</button>
+    <button class="ai-btn ai-btn--danger" type="submit" name="act" value="allow" id="ai-bulk-allow">Bulk allow</button>
+  </div>
+  <div class="ai-table-wrap">
+    <table class="ai-table ai-table--inbox" id="ai-events">
+      <thead>
+        <tr>
+          <th class="ai-col-check"><input type="checkbox" id="ai-check-all-head" title="Select visible"></th>
+          <th>Time (UTC)</th>
+          <th>Source</th>
+          <th>IP</th>
+          <th>Action</th>
+          <th>Reason</th>
+          <th>Status</th>
+          <th class="ai-col-acts"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php if (empty($this->events)): ?>
+          <tr class="ai-empty"><td colspan="8">No matching events. Adjust filters or click Refresh.</td></tr>
+        <?php else: ?>
+          <?php foreach ($this->events as $e): ?>
+            <?php if (!is_array($e)) { continue; } ?>
+            <?php
+              $ip = (string)($e['ip'] ?? '');
+              $src = strtolower((string)($e['source'] ?? ''));
+              $st = strtolower((string)($e['status'] ?? ''));
+              $target = trim((string)($e['target'] ?? ''));
+              $detail = trim((string)($e['detail'] ?? ''));
+              $raw = trim((string)($e['raw'] ?? ''));
+              $showTarget = ($target !== '' && strtolower($target) !== $src);
+              $hasMore = ($detail !== '' || $raw !== '' || $showTarget);
+              $hay = strtolower($ip . ' ' . ($e['reason'] ?? '') . ' ' . ($e['action'] ?? '') . ' ' . $src . ' ' . $target . ' ' . $detail);
+              $rid = 'ai-d-' . (int)($e['id'] ?? 0);
+              $inv = pm_Context::getActionUrl('investigate', 'index') . '?ip=' . urlencode($ip);
+              $unbanUrl = pm_Context::getActionUrl('index', 'unban');
+              $allowUrl = pm_Context::getActionUrl('index', 'whitelist');
+              $fpUrl = pm_Context::getActionUrl('index', 'fp');
+            ?>
+            <tr data-source="<?php echo htmlspecialchars($src); ?>" data-status="<?php echo htmlspecialchars($st); ?>"
+                data-hay="<?php echo htmlspecialchars($hay); ?>">
+              <td><?php if ($ip !== ''): ?><input type="checkbox" name="ips[]" value="<?php echo htmlspecialchars($ip); ?>" class="ai-row-check"><?php endif; ?></td>
+              <td class="ai-time"><?php echo htmlspecialchars((string)($e['ts'] ?? '')); ?></td>
+              <td><span class="ai-badge ai-badge--<?php echo htmlspecialchars($src); ?>"><?php echo htmlspecialchars((string)($e['source'] ?? '')); ?></span></td>
+              <td><code class="ai-ip"><?php echo htmlspecialchars($ip !== '' ? $ip : '—'); ?></code></td>
+              <td><?php echo htmlspecialchars((string)($e['action'] ?? '')); ?></td>
+              <td class="ai-reason">
+                <?php
+                  $tri = is_array($e['triage'] ?? null) ? $e['triage'] : null;
+                  if ($tri):
+                ?>
+                  <span class="ai-triage ai-triage--<?php echo htmlspecialchars((string)($tri['label'] ?? 'noise')); ?>" title="<?php echo htmlspecialchars((string)($tri['why'] ?? '')); ?>"><?php echo htmlspecialchars((string)($tri['label'] ?? '')); ?></span>
+                <?php endif; ?>
+                <div class="ai-reason__main"><?php echo htmlspecialchars((string)($e['reason'] ?? '')); ?></div>
+                <?php if ($showTarget): ?>
+                  <div class="ai-reason__target" title="Request / target"><?php echo htmlspecialchars($target); ?></div>
+                <?php endif; ?>
+                <?php if ($hasMore): ?>
+                  <button type="button" class="ai-more" data-target="<?php echo htmlspecialchars($rid); ?>">Details</button>
+                <?php endif; ?>
+              </td>
+              <td><span class="ai-status ai-status--<?php echo htmlspecialchars($st); ?>"><?php echo htmlspecialchars((string)($e['status'] ?? '')); ?></span></td>
+              <td class="ai-acts">
+                <?php if ($ip !== ''): ?>
+                  <div class="ai-overflow">
+                    <a class="ai-overflow__primary" href="<?php echo htmlspecialchars($inv); ?>">Investigate</a>
+                    <button type="button" class="ai-overflow__btn" aria-haspopup="true" aria-expanded="false" aria-label="More actions">⋯</button>
+                    <div class="ai-overflow__menu" hidden role="menu">
+                      <form role="menuitem" method="post" action="<?php echo htmlspecialchars($unbanUrl); ?>" class="ai-menu-form">
+                        <input type="hidden" name="ip" value="<?php echo htmlspecialchars($ip); ?>">
+                        <button type="submit" class="ai-menu-btn">Unban</button>
+                      </form>
+                      <form role="menuitem" method="post" action="<?php echo htmlspecialchars($allowUrl); ?>" class="ai-menu-form">
+                        <input type="hidden" name="ip" value="<?php echo htmlspecialchars($ip); ?>">
+                        <button type="submit" class="ai-menu-btn ai-link--strong">Allow</button>
+                      </form>
+                      <?php if (!empty($this->isPro)): ?>
+                        <form role="menuitem" method="post" action="<?php echo htmlspecialchars($fpUrl); ?>" class="ai-menu-form">
+                          <input type="hidden" name="ip" value="<?php echo htmlspecialchars($ip); ?>">
+                          <input type="hidden" name="note" value="false positive">
+                          <button type="submit" class="ai-menu-btn">Mark false positive</button>
+                        </form>
+                      <?php endif; ?>
+                    </div>
+                  </div>
+                <?php endif; ?>
+              </td>
+            </tr>
+            <?php if ($hasMore): ?>
+            <tr class="ai-detail-row" id="<?php echo htmlspecialchars($rid); ?>" hidden data-hay="<?php echo htmlspecialchars($hay); ?>">
+              <td colspan="8">
+                <div class="ai-detail">
+                  <?php if ($showTarget): ?>
+                    <div><span class="ai-k">Target</span> <code><?php echo htmlspecialchars($target); ?></code></div>
+                  <?php endif; ?>
+                  <?php if ($detail !== ''): ?>
+                    <div><span class="ai-k">Match</span> <span><?php echo htmlspecialchars($detail); ?></span></div>
+                  <?php endif; ?>
+                  <?php if ($raw !== '' && $raw !== $detail): ?>
+                    <pre class="ai-detail-pre"><?php echo htmlspecialchars($raw); ?></pre>
+                  <?php endif; ?>
+                </div>
+              </td>
+            </tr>
+            <?php endif; ?>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</form>
+</div>
+<script>
+(function () {
+  var table = document.getElementById('ai-events');
+  if (!table) return;
+  table.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('.ai-more');
+    if (!btn) return;
+    var id = btn.getAttribute('data-target');
+    var row = id ? document.getElementById(id) : null;
+    if (!row) return;
+    var open = row.hasAttribute('hidden');
+    if (open) row.removeAttribute('hidden'); else row.setAttribute('hidden', 'hidden');
+    btn.textContent = open ? 'Hide' : 'Details';
+  });
+
+  /* overflow menus — fixed position so .ai-table-wrap overflow doesn't clip */
+  function closeOverflowMenus(except) {
+    document.querySelectorAll('.ai-overflow__menu:not([hidden])').forEach(function (m) {
+      if (except && m === except) return;
+      m.setAttribute('hidden', 'hidden');
+      m.style.top = '';
+      m.style.left = '';
+      m.style.right = '';
+      var host = m.closest('.ai-overflow');
+      var b = host && host.querySelector('.ai-overflow__btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
+  }
+  function placeOverflowMenu(btn, menu) {
+    var r = btn.getBoundingClientRect();
+    var mw = Math.max(176, menu.offsetWidth || 176);
+    var mh = menu.offsetHeight || 120;
+    var left = Math.min(r.right - mw, window.innerWidth - mw - 8);
+    left = Math.max(8, left);
+    var top = r.bottom + 4;
+    if (top + mh > window.innerHeight - 8 && r.top - mh - 4 > 8) {
+      top = r.top - mh - 4;
+    }
+    menu.style.top = Math.round(top) + 'px';
+    menu.style.left = Math.round(left) + 'px';
+    menu.style.right = 'auto';
+  }
+  document.addEventListener('click', function (ev) {
+    var toggle = ev.target.closest('.ai-overflow__btn');
+    if (!toggle) {
+      closeOverflowMenus();
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+    var menu = toggle.parentElement.querySelector('.ai-overflow__menu');
+    if (!menu) return;
+    var willOpen = menu.hasAttribute('hidden');
+    closeOverflowMenus();
+    if (!willOpen) return;
+    menu.removeAttribute('hidden');
+    placeOverflowMenu(toggle, menu);
+    toggle.setAttribute('aria-expanded', 'true');
+  });
+  window.addEventListener('scroll', function () { closeOverflowMenus(); }, true);
+  window.addEventListener('resize', function () { closeOverflowMenus(); });
+
+  var q = document.getElementById('ai-q');
+  if (q) {
+    var t = null;
+    q.addEventListener('input', function () {
+      clearTimeout(t);
+      t = setTimeout(function () {
+        var needle = (q.value || '').toLowerCase().trim();
+        var rows = table.querySelectorAll('tbody tr[data-source]');
+        var shown = 0;
+        rows.forEach(function (row) {
+          var ok = !needle || (row.getAttribute('data-hay') || '').indexOf(needle) !== -1;
+          row.style.display = ok ? '' : 'none';
+          var detail = row.nextElementSibling;
+          if (detail && detail.classList.contains('ai-detail-row')) {
+            if (!ok) detail.setAttribute('hidden', 'hidden');
+          }
+          if (ok) shown++;
+        });
+        var meta = document.querySelector('.ai-meta strong');
+        if (meta) meta.textContent = String(shown);
+      }, 120);
+    });
+  }
+
+  function syncBulk() {
+    var checks = document.querySelectorAll('.ai-row-check:checked');
+    var bar = document.getElementById('ai-bulk-bar');
+    var count = document.getElementById('ai-bulk-count');
+    var n = checks.length;
+    if (bar) {
+      if (n > 0) { bar.removeAttribute('hidden'); bar.classList.remove('ai-bulk-bar--hidden'); }
+      else { bar.setAttribute('hidden', 'hidden'); bar.classList.add('ai-bulk-bar--hidden'); }
+    }
+    if (count) count.textContent = n + ' selected';
+  }
+  table.addEventListener('change', function (ev) {
+    if (ev.target && ev.target.classList.contains('ai-row-check')) syncBulk();
+  });
+  function selectVisible(on) {
+    document.querySelectorAll('#ai-events tbody tr[data-source]').forEach(function (row) {
+      if (row.style.display === 'none') return;
+      var cb = row.querySelector('.ai-row-check');
+      if (cb) cb.checked = on;
+    });
+    syncBulk();
+  }
+  ['ai-check-all', 'ai-check-all-head'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', function () {
+      selectVisible(el.checked);
+      var other = document.getElementById(id === 'ai-check-all' ? 'ai-check-all-head' : 'ai-check-all');
+      if (other) other.checked = el.checked;
+    });
+  });
+  var allowBtn = document.getElementById('ai-bulk-allow');
+  if (allowBtn) {
+    allowBtn.addEventListener('click', function (ev) {
+      if (!confirm('Allowlist all selected IPs globally (Fail2ban + CrowdSec)?')) ev.preventDefault();
+    });
+  }
+})();
+</script>

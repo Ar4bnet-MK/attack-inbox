@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<module>
+  <id>attack-inbox</id>
+  <name>Attack Inbox</name>
+  <description>Attack Inbox by MK — unified Fail2ban, CrowdSec, and ModSecurity events with unban, whitelist, triage, and ops tools.</description>
+  <category>security</category>
+  <version>0.4.6</version>
+  <release>1</release>
+  <vendor>MK</vendor>
+  <url>https://addons.ar4bnet.com</url>
+  <plesk_min_version>18.0.60</plesk_min_version>
+  <os>unix</os>
+</module>

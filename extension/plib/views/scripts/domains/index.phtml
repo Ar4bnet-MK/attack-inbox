@@ -1,0 +1,30 @@
+<?php
+$this->chromeTitle = 'Domains';
+$this->chromeTagline = 'ModSecurity hits by host';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div>
+  <?php elseif (empty($this->domains)): ?>
+    <p class="ai-muted">No ModSecurity domain data yet. Refresh inbox.</p>
+  <?php else: ?>
+    <?php foreach ($this->domains as $dom): ?>
+      <section class="ai-panel">
+        <div class="ai-panel__head">
+          <h2><?php echo htmlspecialchars((string)($dom['host']??'')); ?></h2>
+          <span><?php echo (int)($dom['count']??0); ?> hits · <?php echo (int)($dom['unique_ips']??0); ?> IPs</span>
+        </div>
+        <ul class="ai-ip-list">
+          <?php foreach ((array)($dom['samples']??[]) as $s): ?>
+            <li>
+              <code class="ai-ip"><?php echo htmlspecialchars((string)($s['ip']??'')); ?></code>
+              <?php echo htmlspecialchars((string)($s['ts']??'')); ?> —
+              <?php echo htmlspecialchars((string)($s['reason']??'')); ?>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </section>
+    <?php endforeach; ?>
+  <?php endif; ?>
+</div>

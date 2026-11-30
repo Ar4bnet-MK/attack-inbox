@@ -1,0 +1,24 @@
+<?php
+$this->chromeTitle = 'Mutes';
+$this->chromeTagline = 'Snooze noisy IPs';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (!empty($this->flash)): ?><div class="ai-banner ai-banner--ok"><?php echo htmlspecialchars($this->flash); ?></div><?php endif; ?>
+  <?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div>
+  <?php endif; ?>
+  <form method="post" class="ai-card-form" <?php echo empty($this->isPro)?'onsubmit="return false;"':''; ?>>
+    <div class="ai-field"><label>IP</label><input name="ip" required <?php echo empty($this->isPro)?'disabled':''; ?>></div>
+    <div class="ai-field"><label>Hours</label><input name="hours" type="number" value="24" min="1" max="720" <?php echo empty($this->isPro)?'disabled':''; ?>></div>
+    <div class="ai-field"><label>Reason</label><input name="reason" placeholder="noisy scanner" <?php echo empty($this->isPro)?'disabled':''; ?>></div>
+    <button class="ai-btn" <?php echo empty($this->isPro)?'disabled':''; ?>>Mute</button>
+  </form>
+  <div class="ai-panel">
+    <div class="ai-panel__head"><h2>Active mutes</h2><?php if (empty($this->isPro)): ?><span class="ai-pro-pill">Pro</span><?php endif; ?></div>
+    <?php if (empty($this->items)): ?><p class="ai-muted ai-pad">None</p>
+    <?php else: ?><ul class="ai-ip-list"><?php foreach ($this->items as $m): ?>
+      <li><code class="ai-ip"><?php echo htmlspecialchars((string)$m['ip']); ?></code> until <?php echo htmlspecialchars((string)$m['until']); ?> — <?php echo htmlspecialchars((string)($m['reason']??'')); ?></li>
+    <?php endforeach; ?></ul><?php endif; ?>
+  </div>
+</div>

@@ -1,0 +1,121 @@
+<?php
+$scan = is_array($this->scan) ? $this->scan : null;
+$sum = is_array($scan['summary'] ?? null) ? $scan['summary'] : [];
+$findings = is_array($scan['findings'] ?? null) ? $scan['findings'] : [];
+$sites = is_array($scan['sites'] ?? null) ? $scan['sites'] : [];
+$this->chromeTitle = 'Site CVE Watch';
+$this->chromeTagline = 'Local vhost apps → Critical/High CVE match';
+echo $this->render('partials/chrome.phtml');
+?>
+
+  <?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars((string)$this->proMessage); ?></div>
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Pro feature</h2><span class="ai-pro-pill">Pro</span></div>
+      <p class="ai-pad">Scan hosted domains for WordPress, Laravel, vBulletin, phpMyAdmin and sensitive files — then match Critical/High CVEs.</p>
+      <p class="ai-pad"><a class="ai-btn" href="<?php echo htmlspecialchars((string)$this->buyUrl); ?>" target="_blank" rel="noopener">Upgrade</a></p>
+    </div>
+  <?php else: ?>
+
+  <?php if (!empty($this->error)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars((string)$this->error); ?></div>
+  <?php endif; ?>
+
+  <?php if ($scan): ?>
+    <div class="ai-score ai-score--<?php echo ((int)($sum['critical'] ?? 0) > 0) ? 'bad' : (((int)($sum['high'] ?? 0) > 0) ? 'warn' : 'ok'); ?>">
+      <div class="ai-score__meta">
+        <div class="ai-health" style="justify-content:flex-start;margin-bottom:8px">
+          <span class="ai-dot on"><?php echo (int)($sum['domains'] ?? 0); ?> domains</span>
+          <span class="ai-dot on"><?php echo (int)($sum['apps'] ?? 0); ?> apps</span>
+          <span class="ai-dot <?php echo (int)($sum['critical'] ?? 0) ? 'off' : 'on'; ?>">Critical <?php echo (int)($sum['critical'] ?? 0); ?></span>
+          <span class="ai-dot <?php echo (int)($sum['high'] ?? 0) ? 'off' : 'on'; ?>">High <?php echo (int)($sum['high'] ?? 0); ?></span>
+        </div>
+        <div class="ai-muted">Last scan · <?php echo htmlspecialchars((string)($scan['ts'] ?? '')); ?></div>
+        <p class="ai-muted"><?php echo htmlspecialchars((string)($scan['note'] ?? '')); ?></p>
+        <?php $intel = is_array($scan['cve_intel'] ?? null) ? $scan['cve_intel'] : []; if ($intel): ?>
+          <p class="ai-muted" style="margin:6px 0 0">
+            Auto CVE intel: OSV · wordpress.org only
+            (no feed from your server)
+            · cache <?php echo (int)($intel['cache_ttl_hours'] ?? 24); ?>h
+          </p>
+        <?php endif; ?>
+      </div>
+      <div class="ai-action-stack" style="min-width:140px">
+        <a class="ai-btn" href="<?php echo htmlspecialchars($this->urlSiteCve); ?>">Rescan</a>
+        <a class="ai-btn ai-btn--ghost" href="<?php echo htmlspecialchars($this->urlSiteCve); ?>?refresh_db=1">Refresh CVE DB</a>
+      </div>
+    </div>
+
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Critical / High findings</h2><span class="ai-pro-pill">Pro</span></div>
+      <?php if (!$findings): ?>
+        <p class="ai-muted ai-pad">No Critical/High site CVE or sensitive-file findings.</p>
+      <?php else: ?>
+        <div class="ai-table-wrap">
+          <table class="ai-table">
+            <thead><tr><th>Domain</th><th>App</th><th>Version</th><th>Issue</th><th>Severity</th><th>Source</th><th>Fix</th><th></th></tr></thead>
+            <tbody>
+            <?php foreach ($findings as $f): ?>
+              <tr>
+                <td><?php echo htmlspecialchars((string)($f['domain'] ?? '')); ?></td>
+                <td><?php echo htmlspecialchars((string)($f['label'] ?? $f['app'] ?? '')); ?></td>
+                <td><code class="ai-ip"><?php echo htmlspecialchars((string)($f['version'] ?? '—')); ?></code></td>
+                <td>
+                  <?php if (!empty($f['cve'])): ?>
+                    <strong><?php echo htmlspecialchars((string)$f['cve']); ?></strong>
+                    <div class="ai-muted"><?php echo htmlspecialchars((string)($f['title'] ?? '')); ?></div>
+                  <?php else: ?>
+                    <?php echo htmlspecialchars((string)($f['title'] ?? '')); ?>
+                  <?php endif; ?>
+                </td>
+                <td><span class="ai-triage ai-triage--<?php echo htmlspecialchars((string)($f['severity'] ?? 'high')); ?>"><?php echo htmlspecialchars((string)($f['severity'] ?? '')); ?></span></td>
+                <td class="ai-muted"><?php echo htmlspecialchars((string)($f['source'] ?? 'auto')); ?></td>
+                <td class="ai-muted"><?php echo htmlspecialchars((string)($f['fix'] ?? '')); ?></td>
+                <td>
+                  <?php if (!empty($f['nvd'])): ?>
+                    <a class="ai-link" href="<?php echo htmlspecialchars((string)$f['nvd']); ?>" target="_blank" rel="noopener">NVD</a>
+                  <?php endif; ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
+    </div>
+
+    <div class="ai-panel">
+      <div class="ai-panel__head"><h2>Inventory</h2></div>
+      <div class="ai-table-wrap">
+        <table class="ai-table">
+          <thead><tr><th>Domain</th><th>Docroot</th><th>Detected apps</th></tr></thead>
+          <tbody>
+          <?php foreach ($sites as $s): ?>
+            <tr>
+              <td><?php echo htmlspecialchars((string)($s['domain'] ?? '')); ?></td>
+              <td class="ai-muted" style="max-width:280px;word-break:break-all"><?php echo htmlspecialchars((string)($s['docroot'] ?? '')); ?></td>
+              <td>
+                <?php
+                  $apps = is_array($s['apps'] ?? null) ? $s['apps'] : [];
+                  if (!$apps) {
+                    echo '<span class="ai-muted">—</span>';
+                  } else {
+                    foreach ($apps as $a) {
+                      echo '<span class="ai-badge" style="margin:0 4px 4px 0">'
+                        . htmlspecialchars((string)($a['label'] ?? $a['app'] ?? ''))
+                        . ' '
+                        . htmlspecialchars((string)($a['version'] ?? ''))
+                        . '</span>';
+                    }
+                  }
+                ?>
+              </td>
+            </tr>
+          <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <?php endif; ?>
+  <?php endif; ?>
+</div>

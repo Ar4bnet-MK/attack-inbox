@@ -1,0 +1,38 @@
+<?php
+$active = (string)($this->navActive ?? 'inbox');
+$isPro = !empty($this->isPro);
+$plan = htmlspecialchars((string)($this->plan ?? 'Free'));
+$buy = htmlspecialchars((string)($this->buyUrl ?? 'https://addons.ar4bnet.com/product/attack-inbox'));
+
+$link = function ($key, $url, $label, $pro = false) use ($active, $isPro) {
+    $cls = ($active === $key) ? 'is-active' : '';
+    $pill = ($pro && !$isPro) ? ' <span class="ai-pro-pill">Pro</span>' : '';
+    echo '<a class="' . $cls . '" href="' . htmlspecialchars((string)$url) . '">'
+        . htmlspecialchars($label) . $pill . '</a>';
+};
+
+$toolsKeys = ['tools','insights','domains','fleet','sitecve','harden','rules','watch','ops','mutes','digests','webhooks','export','audit'];
+$toolsActive = in_array($active, $toolsKeys, true);
+?>
+<nav class="ai-nav" aria-label="Attack Inbox">
+  <div class="ai-nav__bar">
+    <div class="ai-nav__primary">
+      <?php $link('inbox', $this->urlInbox, 'Inbox'); ?>
+      <?php $link('allowlist', $this->urlAllowlist, 'Allowlist'); ?>
+      <?php $link('triage', $this->urlTriage, 'Triage', true); ?>
+      <?php $link('posture', $this->urlPosture ?? '#', 'Score'); ?>
+      <?php $link('health', $this->urlHealth ?? pm_Context::getActionUrl('health', 'index'), 'Health'); ?>
+      <a class="<?php echo $toolsActive ? 'is-active' : ''; ?>" href="<?php echo htmlspecialchars($this->urlTools ?? pm_Context::getActionUrl('tools', 'index')); ?>">Tools</a>
+      <?php $link('settings', $this->urlSettings, 'Settings'); ?>
+    </div>
+    <div class="ai-nav__aside">
+      <?php if ($active === 'inbox'): ?>
+        <a class="ai-nav__cta" href="<?php echo htmlspecialchars($this->urlInbox); ?>?collect=1">Refresh</a>
+      <?php endif; ?>
+      <span class="ai-plan-chip"><?php echo $plan; ?></span>
+      <?php if (!$isPro): ?>
+        <a class="ai-nav__upgrade" href="<?php echo $buy; ?>" target="_blank" rel="noopener">Upgrade</a>
+      <?php endif; ?>
+    </div>
+  </div>
+</nav>

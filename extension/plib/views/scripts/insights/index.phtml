@@ -1,0 +1,56 @@
+<?php $this->navActive = 'insights';
+$stats = is_array($this->stats) ? $this->stats : [];
+$bySource = is_array($stats['by_source'] ?? null) ? $stats['by_source'] : [];
+$byDay = is_array($stats['by_day'] ?? null) ? $stats['by_day'] : [];
+$top = is_array($stats['top_ips'] ?? null) ? $stats['top_ips'] : [];
+$maxDay = max(1, !empty($byDay) ? max($byDay) : 1);
+?>
+<?php
+$this->chromeTitle = 'Insights';
+$this->chromeTagline = 'Charts and top attackers';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div>
+    <div class="ai-panel ai-locked">
+      <div class="ai-panel__head"><h2>Charts &amp; retention</h2><span class="ai-pro-pill">Pro</span></div>
+      <p class="ai-pad">Free keeps 24h / 100 events. Pro unlocks 30–90 day retention and charts.</p>
+    </div>
+  <?php else: ?>
+    <div class="ai-grid">
+      <section class="ai-panel">
+        <div class="ai-panel__head"><h2>By source</h2><span><?php echo (int)($stats['total'] ?? 0); ?> events</span></div>
+        <ul class="ai-kv">
+          <?php foreach ($bySource as $k => $v): ?>
+            <li><span><?php echo htmlspecialchars((string)$k); ?></span><strong><?php echo (int)$v; ?></strong></li>
+          <?php endforeach; ?>
+        </ul>
+      </section>
+      <section class="ai-panel">
+        <div class="ai-panel__head"><h2>Retention</h2></div>
+        <p class="ai-pad">Current window: <strong><?php echo (int)$this->retentionDays; ?> days</strong> (Pro).</p>
+      </section>
+    </div>
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2>Events per day</h2></div>
+      <div class="ai-bars ai-pad">
+        <?php foreach ($byDay as $day => $count): ?>
+          <div class="ai-bar" title="<?php echo htmlspecialchars($day . ': ' . $count); ?>">
+            <div class="ai-bar__fill" style="height: <?php echo max(8, (int)round(($count / $maxDay) * 100)); ?>%"></div>
+            <span><?php echo htmlspecialchars(substr((string)$day, 5)); ?></span>
+          </div>
+        <?php endforeach; ?>
+        <?php if (empty($byDay)): ?><p class="ai-muted">No data yet. Refresh inbox.</p><?php endif; ?>
+      </div>
+    </section>
+    <section class="ai-panel">
+      <div class="ai-panel__head"><h2>Top IPs</h2></div>
+      <ul class="ai-kv">
+        <?php foreach ($top as $ip => $n): ?>
+          <li><code class="ai-ip"><?php echo htmlspecialchars((string)$ip); ?></code><strong><?php echo (int)$n; ?></strong></li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
+  <?php endif; ?>
+</div>

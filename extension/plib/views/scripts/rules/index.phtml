@@ -1,0 +1,70 @@
+<?php $this->navActive = 'rules'; ?>
+<?php
+$this->chromeTitle = 'Rules';
+$this->chromeTagline = 'Auto-response + policy packs';
+echo $this->render('partials/chrome.phtml');
+?>
+
+<?php if (!empty($this->flash)): ?><div class="ai-banner ai-banner--ok"><?php echo htmlspecialchars($this->flash); ?></div><?php endif; ?>
+  <?php if (empty($this->isPro)): ?>
+    <div class="ai-banner ai-banner--warn"><?php echo htmlspecialchars($this->proMessage); ?></div>
+  <?php endif; ?>
+
+  <?php if (!empty($this->packs) && is_array($this->packs)): ?>
+  <div class="ai-panel">
+    <div class="ai-panel__head"><h2>Policy packs</h2><span class="ai-pro-pill">Pro</span></div>
+    <ul class="ai-ip-list">
+      <?php foreach ($this->packs as $id => $pack): ?>
+        <li>
+          <strong><?php echo htmlspecialchars((string)($pack['label'] ?? $id)); ?></strong>
+          — <?php echo htmlspecialchars((string)($pack['note'] ?? '')); ?>
+          <?php if (!empty($this->isPro)): ?>
+            <a class="ai-link ai-link--strong" href="<?php echo htmlspecialchars($this->urlRules); ?>?pack=<?php echo urlencode((string)$id); ?>">Apply</a>
+          <?php endif; ?>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+  <?php endif; ?>
+
+  <form method="post" class="ai-card-form" action="<?php echo htmlspecialchars($this->urlRules); ?>" <?php echo empty($this->isPro) ? 'onsubmit="return false;"' : ''; ?>>
+    <div class="ai-field">
+      <label>CIDR / IP</label>
+      <input name="cidr" placeholder="203.0.113.0/24" <?php echo empty($this->isPro) ? 'disabled' : ''; ?> <?php echo empty($this->isPro) ? '' : 'required'; ?>>
+    </div>
+    <div class="ai-field">
+      <label>Action</label>
+      <select name="action" <?php echo empty($this->isPro) ? 'disabled' : ''; ?>>
+        <option value="allowlist">Auto-allowlist</option>
+        <option value="unban">Auto-unban</option>
+      </select>
+    </div>
+    <div class="ai-field">
+      <label>Source</label>
+      <select name="source" <?php echo empty($this->isPro) ? 'disabled' : ''; ?>>
+        <option value="any">Any</option>
+        <option value="fail2ban">Fail2ban</option>
+        <option value="crowdsec">CrowdSec</option>
+        <option value="modsecurity">ModSecurity</option>
+      </select>
+    </div>
+    <button class="ai-btn" type="submit" <?php echo empty($this->isPro) ? 'disabled' : ''; ?>>Add rule</button>
+  </form>
+
+  <div class="ai-panel">
+    <div class="ai-panel__head"><h2>Rules</h2><?php if (empty($this->isPro)): ?><span class="ai-pro-pill">Pro</span><?php endif; ?></div>
+    <?php if (empty($this->rules)): ?>
+      <p class="ai-muted ai-pad">No rules yet. Defaults are created on install (localhost + installer IP).</p>
+    <?php else: ?>
+      <ul class="ai-ip-list">
+        <?php foreach ($this->rules as $r): ?>
+          <li>
+            <code><?php echo htmlspecialchars((string)($r['cidr'] ?? '')); ?></code>
+            → <?php echo htmlspecialchars((string)($r['action'] ?? '')); ?>
+            (<?php echo htmlspecialchars((string)($r['source'] ?? 'any')); ?>)
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+  </div>
+</div>
