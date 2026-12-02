@@ -9,6 +9,11 @@ Freemium **Plesk Obsidian** extension that unifies **Fail2ban**, **CrowdSec**, a
 **Docs:** https://addons.ar4bnet.com/docs/attack-inbox  
 **Product:** https://addons.ar4bnet.com/product/attack-inbox
 
+[![Release](https://img.shields.io/github/v/release/Ar4bnet-MK/attack-inbox?style=flat-square)](https://github.com/Ar4bnet-MK/attack-inbox/releases)
+[![License](https://img.shields.io/badge/license-Proprietary-blue?style=flat-square)](LICENSE)
+[![Owner](https://img.shields.io/badge/owner-Ar4bnet--MK_only-0f766e?style=flat-square)](https://github.com/Ar4bnet-MK)
+[![Website](https://img.shields.io/badge/addons-ar4bnet.com-111827?style=flat-square)](https://addons.ar4bnet.com/product/attack-inbox)
+
 ## Screenshots
 
 ### Inbox — unified Fail2ban · CrowdSec · ModSecurity events
